@@ -1,0 +1,16 @@
+const test=require('node:test'),assert=require('node:assert/strict')
+test('local preview opens with working private photos, repeat visits and stable sample records',async()=>{
+  const disk=new Map()
+  global.wx={getAccountInfoSync:()=>({miniProgram:{envVersion:'develop'}}),getStorageSync:k=>disk.get(k),setStorageSync:(k,v)=>disk.set(k,v)}
+  const api=require('../miniprogram/shared/api')
+  await api.enterDemo()
+  const {rows}=await api.call('list')
+  assert.equal(rows.filter(r=>r.kind==='memory').length,2)
+  assert.equal(rows.filter(r=>r.kind==='like').length,8)
+  const post=rows.find(r=>r.kind==='post')
+  assert.equal((await api.call('photo',{id:post.photos[0]})).file,'/assets/sunset.jpg')
+  await api.enterDemo();assert.equal((await api.call('list')).rows.length,rows.length)
+  wx.getAccountInfoSync=()=>({miniProgram:{envVersion:'release'}})
+  await assert.rejects(api.enterDemo(),/开发版/)
+  await assert.rejects(api.call('list'),/云环境/)
+})

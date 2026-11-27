@@ -1,1 +1,11 @@
-
+.sky {width:100%;height:calc(100vw - 50rpx);position:relative;touch-action:none;}
+.orbit,.core,.dot,.word {position:absolute;transform:translate(-50%,-50%);}
+.orbit {left:50%;top:50%;border:1px dotted #bcb1a9;border-radius:50%;pointer-events:none;}
+.core {left:50%;top:50%;width:38px;height:38px;text-align:center;font-size:12px;line-height:16px;pointer-events:none;}
+.core-avatar {display:block;width:38px;height:38px;}
+.core-name {position:absolute;top:100%;left:50%;transform:translateX(-50%);max-width:82px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;}
+.core image,.core text {display:block;width:38px;height:38px;border-radius:50%;background:#efd9c9;margin:auto;font-size:19px;line-height:38px;}
+.dot {width:4px;height:4px;background:#d49a7c;border-radius:50%;}.dot-1,.dot-3 {background:#718fa3;}
+.word {font-size:12px;line-height:18px;max-width:60px;border-radius:14px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.solid {background:#67869b;color:white;border:1px solid #67869b;}.outline {background:#fcf6f0;border:1px solid #d79572;color:#49382f;}
+.mask {position:fixed;inset:0;background:rgba(35,29,24,.28);z-index:4;}.sheet {position:fixed;bottom:0;left:0;right:0;padding:22rpx 30rpx calc(28rpx + env(safe-area-inset-bottom));border-radius:28rpx 28rpx 0 0;background:#faf6f2;z-index:5;max-height:85vh;overflow:auto;}

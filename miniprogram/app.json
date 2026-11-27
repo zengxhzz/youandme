@@ -1,9 +1,15 @@
 {
   "pages": [
+    "pages/welcome/index",
     "pages/home/index",
     "pages/wishes/index",
     "pages/map/index",
-    "pages/planet/index"
+    "pages/planet/index",
+    "pages/compose/index",
+    "pages/wish/index",
+    "pages/memory/index",
+    "pages/calendar/index",
+    "pages/place/index"
   ],
   "window": {
     "navigationBarTitleText": "两个人",
@@ -38,5 +44,14 @@
     ]
   },
   "sitemapLocation": "sitemap.json",
-  "style": "v2"
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "requiredPrivateInfos": [
+    "chooseLocation"
+  ],
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于选择想去或去过的地点"
+    }
+  }
 }

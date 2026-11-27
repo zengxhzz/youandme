@@ -1,0 +1,33 @@
+const {screen}=require('../../shared/screen')
+const {localDay}=require('../../shared/history')
+const api=require('../../shared/api')
+const media=require('../../shared/media')
+Page(screen({
+  data:{placeId:'',id:'',wishId:'',mode:'',date:'',text:'',paths:[]},
+  load(q){this.request=api.token();this.setData({placeId:q.place || '',id:q.id || '',wishId:q.wish || '',mode:q.wish?'complete':'',date:localDay()})},
+  derive(s,rows){
+    const d=this.data
+    const wish=rows.find(r=>r.kind==='wish' && r.id===d.wishId)
+    const single=rows.find(r=>r.kind==='memory' && r.id===d.id)
+    const placeId=d.placeId || (single && single.place) || (wish && wish.place)
+    const place=rows.find(r=>r.kind==='place' && r.id===placeId)
+    const visits=rows.filter(r=>r.kind==='memory' && (d.id?r.id===d.id:placeId && r.place===placeId)).sort((a,b)=>b.date.localeCompare(a.date) || b.created-a.created)
+      .map(r=>({...r,comments:s.members.map(m=>({id:m.id,name:m.name,text:r.notes[m.id]}))}))
+    return {place:place || null,wish:wish || null,visits,heading:place?place.name:((single || wish || {}).title || '那天我们')}
+  },
+  methods:{
+    begin(e){const id=e.currentTarget.dataset.id || '';const memory=this.data.visits.find(r=>r.id===id);this.request=api.token();this.setData({mode:id?'edit':'visit',editingId:id,text:memory?(memory.notes[this.data.session.me] || ''):'',date:localDay(),paths:[]})},
+    cancel(){this.setData({mode:'',paths:[]})},
+    add(){this.act(async()=>this.setData({paths:this.data.paths.concat(await media.choose(4-this.data.paths.length))}))},
+    save(){this.act(async()=>{
+      const d=this.data, photos=await media.upload(d.paths)
+      const data={text:d.text,photos,date:d.date,request:this.request}
+      let result
+      if(d.mode==='edit')result=await api.call('memoryNote',{...data,id:d.editingId})
+      else if(d.mode==='complete')result=await api.call('complete',{...data,id:d.wishId,revision:d.wish.revision})
+      else result=await api.call('visit',{...data,place:{id:d.place.id}})
+      d.paths.forEach(filePath=>wx.removeSavedFile({filePath}))
+      this.setData({mode:'',paths:[],text:'',id:d.mode==='complete'?result.id:d.id,wishId:''})
+    })}
+  }
+}))

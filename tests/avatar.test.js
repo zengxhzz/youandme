@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict')
+const {fixture}=require('./helpers.cjs')
+test('avatar selection belongs to the caller and only accepts images in that pair',async()=>{
+  const {call,pair}=fixture();await pair();await pair('c','d')
+  await call('a','assetRegister',{id:'portrait',file:'private',ext:'jpg'})
+  await call('b','avatar',{photo:'portrait',subject:'a',request:'myavatar'})
+  const {members}=await call('a','session')
+  assert.equal(members[1].avatar,'portrait');assert.equal(members[0].avatar,undefined)
+  await assert.rejects(call('c','avatar',{photo:'portrait',request:'other'}),/无权/)
+})

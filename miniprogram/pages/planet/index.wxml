@@ -1,1 +1,19 @@
-<view class="screen"><view class="heading">喜欢星球</view><view class="card center">记下两个人的偏好</view></view>
+<import src="/shared/banner.wxml"/>
+<view class="screen"><template is="banner" data="{{names}}"/><view class="heading">喜欢星球</view>
+  <view class="seg"><button class="{{side==='other'?'chosen':''}}" data-side="other" bindtap="side">对方喜欢</button><button class="{{side==='me'?'chosen':''}}" data-side="me" bindtap="side">我喜欢</button></view>
+  <view class="sky" bindtouchstart="start" catchtouchmove="move" bindtouchend="end" bindtouchcancel="cancelTouch">
+    <view wx:for="{{rings}}" wx:key="*this" class="orbit" style="width:{{item*2}}px;height:{{item*2}}px"/>
+    <view wx:for="{{dots}}" wx:key="index" class="dot dot-{{index}}" style="left:{{item.x}}px;top:{{item.y}}px"/>
+    <view class="core"><private-photo wx:if="{{subject.avatar}}" class="core-avatar" shape="circle" photo-id="{{subject.avatar}}"/><image wx:elif="{{avatar}}" src="{{avatar}}"/><text wx:else>{{initial}}</text><view class="core-name">{{subject.name}}</view></view>
+    <view wx:for="{{nodes}}" wx:key="id" class="word {{item.author===subject.id?'solid':'outline'}}" style="left:{{item.x}}px;top:{{item.y}}px" data-id="{{item.id}}">{{item.title}}</view>
+  </view>
+  <view class="center muted">实心 · 本人填写　描边 · 另一半记下</view>
+  <button bindtap="form" disabled="{{!subject}}">{{side==='me'?'记下我的喜好':'记下对方的喜好'}}</button><button class="small secondary" bindtap="list">{{all?'收起全部':'查看全部'}}（{{total || 0}}）</button>
+  <view wx:if="{{all}}"><view class="card" wx:for="{{likes}}" wx:key="id" bindtap="open" data-id="{{item.id}}">{{item.title}}　›</view></view>
+  <view wx:if="{{form || detail}}" class="mask" bindtap="close"></view>
+  <view wx:if="{{form || detail}}" class="sheet">
+    <view wx:if="{{form}}"><view class="heading">记下喜好</view><input class="field" placeholder="喜欢什么" maxlength="24" data-field="title" bindinput="field"/><textarea class="field" placeholder="备注（选填）" maxlength="500" data-field="note" bindinput="field"/><button disabled="{{busy}}" bindtap="save">保存喜好</button></view>
+    <view wx:else><view class="heading">{{detail.title}}</view><view class="card">{{detail.note || '还没有备注'}}</view><button bindtap="wish" disabled="{{busy}}">加入下次一起</button></view>
+    <button class="secondary small" bindtap="close">关闭</button><view class="error">{{error}}</view>
+  </view><view class="error" bindtap="retry">{{error}}</view>
+</view>

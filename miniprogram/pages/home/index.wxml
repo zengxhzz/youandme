@@ -1,1 +1,10 @@
-<view class="screen"><view class="pair stack"><view><image class="avatar" src="/assets/her.jpg"/>小满</view><text class="heart">♥</text><view><image class="avatar" src="/assets/him.jpg"/>阿川</view></view><view class="center muted">设计预览</view><button class="secondary" bindtap="planet">喜欢星球　 ›</button><view class="card"><view class="title">阿川</view><view>今天的晚霞，分你一半。</view><image class="photo" mode="aspectFill" src="/assets/sunset.jpg"/></view></view>
+<view class="screen">
+  <view class="pair stack"><block wx:for="{{members}}" wx:key="id"><text wx:if="{{index}}" class="heart">♥</text><view><view class="portrait"><private-photo wx:if="{{item.avatar}}" class="avatar" shape="circle" photo-id="{{item.avatar}}"/><image wx:elif="{{item.pic}}" class="avatar" src="{{item.pic}}"/><view wx:else class="avatar">{{item.initial}}</view><button wx:if="{{item.id===session.me}}" class="choose-avatar" aria-label="更换我的头像" open-type="chooseAvatar" bindchooseavatar="avatar"></button></view><view>{{item.name}}</view></view></block></view>
+  <view class="center"><text class="together">在一起的第 {{days || 1}} 天</text></view>
+  <button class="secondary" data-page="planet" bindtap="go">◎　喜欢星球　 ›</button>
+  <view wx:for="{{posts}}" wx:key="id" class="card"><view class="title">{{item.name}}</view><view class="muted">{{item.time}}</view><view>{{item.text}}</view><private-photo wx:for="{{item.photos}}" wx:for-item="pic" wx:key="*this" photo-id="{{pic}}"/><view wx:for="{{item.replies}}" wx:for-item="r" wx:key="id" class="muted">{{r.name}}：{{r.text}}</view><view class="row"><button class="secondary small" data-id="{{item.id}}" bindtap="reply">回一句</button><button class="small" data-id="{{item.id}}" bindtap="wish">加入下次一起</button></view>
+    <view wx:if="{{replyId === item.id}}"><input class="field" data-field="replyText" value="{{replyText}}" bindinput="field" maxlength="500" placeholder="回一句…"/><button class="small" disabled="{{busy}}" bindtap="send">发送回复</button></view>
+  </view>
+  <view wx:if="{{session && !posts.length}}" class="card muted">还没有动态，写下今天的第一件小事。</view>
+  <button class="pill" data-page="compose" bindtap="go">＋ 发动态</button><button wx:if="{{demo}}" class="small secondary" bindtap="switchUser">本机演示 · 切换成员</button><view class="error" bindtap="retry">{{error}}</view>
+</view>
