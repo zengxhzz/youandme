@@ -1,12 +1,27 @@
 {
-  "appid": "touristappid",
-  "projectname": "wechat_liaotian",
-  "compileType": "miniprogram",
-  "miniprogramRoot": "miniprogram/",
-  "cloudfunctionRoot": "cloudfunctions/",
   "setting": {
     "es6": true,
+    "postcss": true,
     "minified": true,
-    "urlCheck": true
-  }
+    "uglifyFileName": false,
+    "enhance": true,
+    "packNpmRelationList": [],
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    },
+    "useCompilerPlugins": false
+  },
+  "compileType": "miniprogram",
+  "simulatorPluginLibVersion": {},
+  "packOptions": {
+    "ignore": [],
+    "include": []
+  },
+  "appid": "wxc8154defa76dddeb",
+  "editorSetting": {},
+  "projectname": "youandme",
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/"
 }

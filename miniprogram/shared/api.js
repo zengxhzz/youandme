@@ -1,0 +1,31 @@
+const settings = require('../settings')
+const {memoryStore} = require('../demo/store')
+const {makeService} = require('../demo/domain')
+const commands = require('../demo/commands')
+const key = 'youandme.demo.v1'
+let demoUser = '', initialized = false
+const token = () => Date.now().toString(36) + Math.random().toString(36).slice(2,11)
+const demo = makeService(memoryStore(() => wx.getStorageSync(key) || {}, d => wx.setStorageSync(key,d)), {
+  now:Date.now,id:token,code:() => String(Math.floor(100000 + Math.random()*900000))
+},commands)
+function canDemo() { return wx.getAccountInfoSync().miniProgram.envVersion === 'develop' }
+async function enterDemo() {
+  if (!canDemo()) throw Error('演示仅在开发版开放')
+  demoUser = 'demo_a'
+  try {
+    if (!(await demo(demoUser,'session')).paired) {
+      const {code} = await demo(demoUser,'invite',{name:'小满'})
+      await demo('demo_b','join',{code,name:'阿川'})
+    }
+  } catch (e) {demoUser='';throw e}
+}
+async function call(action,data={}) {
+  if (demoUser && canDemo()) return demo(demoUser,action,data)
+  if (!settings.cloudEnv) throw Error('尚未配置本项目的云环境')
+  if (!initialized) {wx.cloud.init({env:settings.cloudEnv}); initialized=true}
+  const res = await wx.cloud.callFunction({name:'together',data:{action,data}})
+  if (!res.result || !res.result.ok) throw Error(res.result && res.result.message || '云端连接失败')
+  return res.result.data
+}
+module.exports = {call,token,canDemo,enterDemo,isDemo:() => !!demoUser,
+  switchDemo() {if(demoUser) demoUser=demoUser === 'demo_a' ? 'demo_b' : 'demo_a'}}

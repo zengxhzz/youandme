@@ -1,5 +1,6 @@
 {
   "pages": [
+    "pages/welcome/index",
     "pages/home/index",
     "pages/wishes/index",
     "pages/map/index",
