@@ -3,22 +3,17 @@ const crypto = require('node:crypto')
 const {makeService,InputError} = require('./domain')
 const commands = require('./commands')
 cloud.init({env:cloud.DYNAMIC_CURRENT_ENV})
-const db = cloud.database()
+const db = cloud.database({throwOnNotFound:false})
 const collection = 'youandme'
 const store = {
   transaction(fn) {
     return db.runTransaction(t => fn({
       async get(key) {
         const ref = t.collection(collection).doc(key)
-        try {
-          const {data} = await ref.get()
-          if (!data) return null
-          const {_id, ...value} = data
-          return value
-        } catch (e) {
-          if (/document (does not exist|not exist|not found)/i.test(e.message)) return null
-          throw e
-        }
+        const {data} = await ref.get()
+        if (!data) return null
+        const {_id,...value}=data
+        return value
       },
       async put(key, data) { await t.collection(collection).doc(key).set({data}) }
     }))
