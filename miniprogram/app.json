@@ -1,0 +1,42 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/wishes/index",
+    "pages/map/index",
+    "pages/planet/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "两个人",
+    "navigationBarBackgroundColor": "#faf6f2",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#faf6f2"
+  },
+  "tabBar": {
+    "color": "#736f6d",
+    "selectedColor": "#456c88",
+    "backgroundColor": "#faf7f4",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "我们",
+        "iconPath": "assets/home.png",
+        "selectedIconPath": "assets/home-on.png"
+      },
+      {
+        "pagePath": "pages/wishes/index",
+        "text": "下次一起",
+        "iconPath": "assets/wishes.png",
+        "selectedIconPath": "assets/wishes-on.png"
+      },
+      {
+        "pagePath": "pages/map/index",
+        "text": "足迹",
+        "iconPath": "assets/map.png",
+        "selectedIconPath": "assets/map-on.png"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2"
+}

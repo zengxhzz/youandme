@@ -1,0 +1,26 @@
+page { background: #faf6f2; color: #29343c; font: 32rpx/1.55 -apple-system, BlinkMacSystemFont, sans-serif; }
+view, button, input, textarea, image { box-sizing: border-box; }
+.screen { padding: 20rpx 25rpx 56rpx; }
+.hero { position: relative; height: 236rpx; border-radius: 26rpx; overflow: hidden; background: #e9dcd3; margin-bottom: 26rpx; }
+.hero image { width: 100%; height: 100%; }
+.hero-copy { position: absolute; top: 58rpx; left: 32rpx; }
+.hero-name { font: bold 42rpx/1.5 serif; }
+.heading { font-size: 38rpx; font-weight: 650; margin: 26rpx 0; display:flex; align-items:center; }
+.heading::before { content: ''; width: 9rpx; height: 37rpx; background: #df9d7f; border-radius: 5rpx; margin-right: 14rpx; }
+.card,.field { background: #fffcf9; border: 1rpx solid #e7dcd4; border-radius: 24rpx; padding: 24rpx; margin-bottom: 20rpx; }
+.row {display:flex; gap:16rpx; align-items:center;} .spread {justify-content:space-between;} .grow {flex:1;min-width:0;}
+.muted {color:#746e6b;font-size:26rpx;} .heart {color:#d78f71;}
+button {background:#4e748f;color:white;border-radius:20rpx;font-size:30rpx;line-height:1.5;padding:18rpx 24rpx;margin:12rpx 0;}
+button::after {border:0;} button[disabled] {opacity:.55;}
+.secondary {background:transparent;color:#486d88;border:1rpx solid #9cabb3;}
+.small {font-size:25rpx; padding:10rpx 17rpx;}
+.pill {border-radius:100rpx;}
+.seg {display:flex;border:1rpx solid #cebfba;border-radius:23rpx;overflow:hidden;margin:18rpx 0 28rpx;}
+.seg button {flex:1;background:transparent;color:#534f4d;margin:0;border-radius:19rpx;padding:13rpx 4rpx;}
+.seg .chosen {background:#53758d;color:#fff;}
+.photo {width:100%;height:310rpx;border-radius:16rpx;display:block;margin:15rpx 0;}
+.thumb {width:145rpx;height:122rpx;border-radius:14rpx;flex-shrink:0;}
+.avatar {width:112rpx;height:112rpx;border-radius:50%;background:#f1dbca;display:flex;align-items:center;justify-content:center;font-size:42rpx;}
+.pair {display:flex;gap:22rpx;align-items:center;justify-content:center;text-align:center;}
+.center {text-align:center;} .stack {margin:24rpx 0;} .field {display:block;width:100%;min-height:80rpx;}
+textarea.field {height:190rpx;} .error {color:#96482f;margin:16rpx 0;} .title {font-size:34rpx;font-weight:600;}

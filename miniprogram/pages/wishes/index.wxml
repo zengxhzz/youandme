@@ -1,0 +1,1 @@
+<import src="/shared/banner.wxml"/><view class="screen"><template is="banner" data="{{names}}"/><view class="heading">下次一起</view><view class="card row"><image class="thumb" src="/assets/latte.jpg"/><text>桂花拿铁</text></view></view>

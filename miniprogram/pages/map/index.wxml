@@ -1,0 +1,1 @@
+<view class="screen"><view class="heading">足迹</view><map style="width:100%;height:65vh" latitude="30.57" longitude="114.30"/><view class="card">想去的地方，去过的地方</view></view>
