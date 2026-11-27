@@ -1,6 +1,6 @@
 const api=require('./api')
 const limit=600*1024
-function invoke(fn,options){return new Promise((resolve,reject)=>fn({...options,success:resolve,fail:reject}))}
+const {invoke}=require('./wx')
 async function choose(count){
   const res=await invoke(wx.chooseMedia,{count,mediaType:['image'],sizeType:['compressed'],sourceType:['album','camera']})
   const files=[]

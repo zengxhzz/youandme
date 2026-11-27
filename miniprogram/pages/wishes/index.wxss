@@ -1,1 +1,1 @@
-
+.tile {width:94rpx;height:90rpx;border-radius:15rpx;background:#f6e4d4;color:#ba785b;display:flex;align-items:center;justify-content:center;font-size:42rpx;}

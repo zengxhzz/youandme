@@ -1,5 +1,6 @@
 const {record,asset,pictures,mutation,insert,key,str,demand}=require('./records')
 module.exports={
+  ...require('./plans'),
   like:mutation('like',async c=>{
     demand(c.room.members.some(m=>m.id===c.p.subject),'请选择空间成员')
     return insert(c,'like',{subject:c.p.subject,title:str(c.p.title,24,true),note:str(c.p.note,500)})

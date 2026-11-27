@@ -5,7 +5,8 @@
     "pages/wishes/index",
     "pages/map/index",
     "pages/planet/index",
-    "pages/compose/index"
+    "pages/compose/index",
+    "pages/wish/index"
   ],
   "window": {
     "navigationBarTitleText": "两个人",
@@ -40,5 +41,13 @@
     ]
   },
   "sitemapLocation": "sitemap.json",
-  "style": "v2"
+  "style": "v2",
+  "requiredPrivateInfos": [
+    "chooseLocation"
+  ],
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于选择想去或去过的地点"
+    }
+  }
 }
