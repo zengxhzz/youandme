@@ -18,6 +18,9 @@ async function enterDemo() {
       await demo('demo_b','join',{code,name:'阿川'})
       await demo('demo_b','assetRegister',{id:'sunset',file:'/assets/sunset.jpg',ext:'jpg'})
       await demo('demo_b','post',{text:'今天的晚霞，分你一半。',photos:['sunset'],request:'welcome'})
+      for(const [i,title] of ['微糖','旧书店','看晚霞','靠窗坐','手冲','雨天散步','悬疑电影','桂花拿铁'].entries()){
+        await demo(i%2?'demo_a':'demo_b','like',{subject:'demo_b',title,note:'下次一起试试',request:'like'+i})
+      }
     }
   } catch (e) {demoUser='';throw e}
 }
