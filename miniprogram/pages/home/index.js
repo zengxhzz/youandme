@@ -11,7 +11,11 @@ Page(screen({
     return {posts,members,days:Math.max(1,Math.floor((Date.now()-s.since)/86400000)+1)}
   },
   methods:{
-    switchUser(){api.switchDemo();this.refresh(true)},
+    switchUser(){api.switchDemo();this.setData({replyId:'',replyText:''});this.refresh(true)},
+    avatar(e){this.act(async()=>{
+      const [photo]=await require('../../shared/media').upload([e.detail.avatarUrl])
+      await api.call('avatar',{photo,request:api.token()})
+    })},
     reply(e){this.setData({replyId:e.currentTarget.dataset.id,replyText:''});this.replyKey=api.token()},
     send(){this.act(async()=>{await api.call('reply',{id:this.data.replyId,text:this.data.replyText,request:this.replyKey});this.setData({replyId:'',replyText:''})})},
     wish(e){

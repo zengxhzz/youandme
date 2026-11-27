@@ -8,7 +8,8 @@
     "pages/compose/index",
     "pages/wish/index",
     "pages/memory/index",
-    "pages/calendar/index"
+    "pages/calendar/index",
+    "pages/place/index"
   ],
   "window": {
     "navigationBarTitleText": "两个人",

@@ -28,7 +28,7 @@ Page(screen({
       ctx.getCenterLocation({success:pos=>ctx.getScale({success:zoom=>wx.setStorageSync(key,{latitude:pos.latitude,longitude:pos.longitude,scale:zoom.scale})})})
     },
     add(){this.act(async()=>{
-      const p=await selectPlace()
+      const p=await selectPlace(this.data)
       const {id}=await api.call('savePlace',{place:p,request:api.token()})
       this.setData({selected:id,filter:'all',latitude:p.latitude,longitude:p.longitude})
     })},

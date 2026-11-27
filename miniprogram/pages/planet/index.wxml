@@ -4,7 +4,7 @@
   <view class="sky" bindtouchstart="start" catchtouchmove="move" bindtouchend="end" bindtouchcancel="cancelTouch">
     <view wx:for="{{rings}}" wx:key="*this" class="orbit" style="width:{{item*2}}px;height:{{item*2}}px"/>
     <view wx:for="{{dots}}" wx:key="index" class="dot dot-{{index}}" style="left:{{item.x}}px;top:{{item.y}}px"/>
-    <view class="core"><image wx:if="{{avatar}}" src="{{avatar}}"/><text wx:else>{{initial}}</text><view>{{subject.name}}</view></view>
+    <view class="core"><private-photo wx:if="{{subject.avatar}}" class="core-avatar" shape="circle" photo-id="{{subject.avatar}}"/><image wx:elif="{{avatar}}" src="{{avatar}}"/><text wx:else>{{initial}}</text><view class="core-name">{{subject.name}}</view></view>
     <view wx:for="{{nodes}}" wx:key="id" class="word {{item.author===subject.id?'solid':'outline'}}" style="left:{{item.x}}px;top:{{item.y}}px" data-id="{{item.id}}">{{item.title}}</view>
   </view>
   <view class="center muted">实心 · 本人填写　描边 · 另一半记下</view>

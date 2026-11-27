@@ -8,6 +8,11 @@ module.exports={
     demand(c.room.members.some(m=>m.id===c.p.subject),'请选择空间成员')
     return insert(c,'like',{subject:c.p.subject,title:str(c.p.title,24,true),note:str(c.p.note,500)})
   }),
+  avatar:mutation('avatar',async c=>{
+    await asset(c,c.p.photo)
+    c.room.members=c.room.members.map(m=>m.id===c.user?{...m,avatar:c.p.photo}:m)
+    return {id:c.p.photo}
+  }),
   assetInfo: c=>asset(c,c.p.id),
   async assetRegister(c) {
     const id=key(c.p.id)
