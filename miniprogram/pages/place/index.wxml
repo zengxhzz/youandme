@@ -1,1 +1,4 @@
-<view class="screen"><view class="muted">轻点地图标记位置，再填写地点名称。</view><map style="width:100%;height:50vh;margin:18rpx 0" latitude="{{latitude}}" longitude="{{longitude}}" markers="{{markers}}" scale="14" bindtap="mark"/><input class="field" value="{{name}}" maxlength="80" bindinput="name" placeholder="地点名称"/><button class="secondary" bindtap="search">用微信搜索地点</button><button disabled="{{!point || !name}}" bindtap="confirm">使用这个地点</button><view class="error">{{error}}</view></view>
+<view class="screen"><view class="muted">点选地图，或移动地图后取中心位置。</view>
+<map id="picker-map" style="width:100%;height:50vh;margin:18rpx 0" latitude="{{latitude}}" longitude="{{longitude}}" markers="{{markers}}" scale="14" bindtap="mark"/>
+<view class="row"><button class="secondary grow small" bindtap="center">取地图中心</button><button class="secondary grow small" bindtap="search">用微信搜索</button></view>
+<input class="field" value="{{name}}" maxlength="80" bindinput="name" placeholder="地点名称"/><button disabled="{{!point || !name}}" bindtap="confirm">使用这个地点</button><view class="error">{{error}}</view></view>

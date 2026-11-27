@@ -11,7 +11,7 @@ Page(screen({
     const place=rows.find(r=>r.kind==='place' && r.id===wish.place) || null
     const votes=s.members.map(m=>({id:m.id,name:m.name,choice:wish.votes[m.id]}))
     const agree=wish.mode==='note' || (votes[0].choice!=null && votes[0].choice===votes[1].choice)
-    return {wish,votes,agree,placeName:place && place.name,myVote:wish.votes[s.me],missing:false}
+    return {wish,votes,agree,placeName:place ? place.name : '',myVote:wish.votes[s.me]==null ? -1 : wish.votes[s.me],missing:false}
   },
   methods:{
     memory(){

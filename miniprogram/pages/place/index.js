@@ -12,6 +12,11 @@ Page({
     if(!Number.isFinite(latitude) || !Number.isFinite(longitude))return
     this.setData({point:{latitude,longitude},markers:[{id:1,latitude,longitude,width:26,height:32,iconPath:'/assets/wanted.png'}]})
   },
+  center(){
+    wx.createMapContext('picker-map',this).getCenterLocation({
+      success:p=>this.mark({detail:p}),fail:()=>this.setData({error:'地图尚未就绪，请重试'})
+    })
+  },
   async search(){
     try{
       const p=await invoke(wx.chooseLocation,{})

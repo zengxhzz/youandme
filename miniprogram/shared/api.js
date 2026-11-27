@@ -21,6 +21,10 @@ async function enterDemo() {
         await demo(i%2?'demo_a':'demo_b','like',{subject:'demo_b',title,note:'下次一起试试',request:'like'+i})
       }
     }
+    if(!wx.getStorageSync(key+'.samples2')){
+      await require('../demo/samples').samples(demo)
+      wx.setStorageSync(key+'.samples2',true)
+    }
   } catch (e) {demoUser='';throw e}
 }
 async function call(action,data={}) {
