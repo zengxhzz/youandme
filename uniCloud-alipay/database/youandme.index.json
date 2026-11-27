@@ -1,0 +1,21 @@
+[
+  {
+    "IndexName": "scope_id",
+    "MgoKeySchema": {
+      "MgoIndexKeys": [
+        {
+          "Name": "scope",
+          "Direction": "1",
+          "Type": "varchar"
+        },
+        {
+          "Name": "_id",
+          "Direction": "1",
+          "Type": "varchar"
+        }
+      ],
+      "MgoIsUnique": false,
+      "MgoIsSparse": false
+    }
+  }
+]

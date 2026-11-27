@@ -4,6 +4,7 @@
   "main": "index.js",
   "private": true,
   "cloudfunction-config": {
+    "runtime": "Nodejs18",
     "memorySize": 256,
     "timeout": 20,
     "path": "/youandme"
