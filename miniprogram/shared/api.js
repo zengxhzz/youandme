@@ -1,7 +1,6 @@
 const settings = require('../settings')
 const {memoryStore} = require('../demo/store')
-const {makeService} = require('../demo/domain')
-const commands = require('../demo/commands')
+const {makeService,commands} = require('../demo/commands')
 const key = 'youandme.demo.v1'
 let demoUser = '', initialized = false
 const token = () => Date.now().toString(36) + Math.random().toString(36).slice(2,11)

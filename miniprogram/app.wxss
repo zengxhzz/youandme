@@ -24,3 +24,4 @@ button::after {border:0;} button[disabled] {opacity:.55;}
 .pair {display:flex;gap:22rpx;align-items:center;justify-content:center;text-align:center;}
 .center {text-align:center;} .stack {margin:24rpx 0;} .field {display:block;width:100%;min-height:80rpx;}
 textarea.field {height:190rpx;} .error {color:#96482f;margin:16rpx 0;} .title {font-size:34rpx;font-weight:600;}
+.screen button,.actions button {width:100%;max-width:100%;} .row button,.seg button {width:auto;} .row button.grow {flex:1;}

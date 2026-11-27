@@ -1,1 +1,1 @@
-<image wx:if="{{src}}" mode="aspectFill" src="{{src}}" bindtap="view" binderror="broken"/><view wx:else bindtap="load">{{failed?'照片加载失败 · 点此重试':'正在读取照片…'}}</view>
+<image class="photo-frame" wx:if="{{src}}" mode="aspectFill" src="{{src}}" bindtap="view" binderror="broken"/><view class="photo-frame photo-status" wx:else bindtap="load">{{failed?'照片加载失败 · 点此重试':'正在读取照片…'}}</view>
