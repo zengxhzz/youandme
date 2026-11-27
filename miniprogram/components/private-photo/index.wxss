@@ -1,0 +1,1 @@
+:host {display:block;margin:12rpx 0;} image,view {display:block;width:100%;height:310rpx;border-radius:16rpx;background:#f2e9e1;} view {line-height:310rpx;text-align:center;font-size:25rpx;color:#736a61;}

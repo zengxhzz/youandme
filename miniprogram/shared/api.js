@@ -16,11 +16,20 @@ async function enterDemo() {
     if (!(await demo(demoUser,'session')).paired) {
       const {code} = await demo(demoUser,'invite',{name:'小满'})
       await demo('demo_b','join',{code,name:'阿川'})
+      await demo('demo_b','assetRegister',{id:'sunset',file:'/assets/sunset.jpg',ext:'jpg'})
+      await demo('demo_b','post',{text:'今天的晚霞，分你一半。',photos:['sunset'],request:'welcome'})
     }
   } catch (e) {demoUser='';throw e}
 }
 async function call(action,data={}) {
-  if (demoUser && canDemo()) return demo(demoUser,action,data)
+  if (demoUser && canDemo()) {
+    if(action==='upload'){
+      const id=token(), fs=wx.getFileSystemManager(), path=wx.env.USER_DATA_PATH+'/demo-'+id
+      fs.writeFileSync(path,data.base64,'base64')
+      return demo(demoUser,'assetRegister',{id,file:path,ext:'jpg'})
+    }
+    return demo(demoUser,action==='photo'?'assetInfo':action,data)
+  }
   if (!settings.cloudEnv) throw Error('尚未配置本项目的云环境')
   if (!initialized) {wx.cloud.init({env:settings.cloudEnv}); initialized=true}
   const res = await wx.cloud.callFunction({name:'together',data:{action,data}})

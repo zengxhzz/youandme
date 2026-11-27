@@ -32,11 +32,17 @@ const store = {
 }
 const ids = {now:Date.now,id:() => crypto.randomBytes(12).toString('hex'),code:() => crypto.randomInt(1000000).toString().padStart(6,'0')}
 const execute = makeService(store,ids,commands)
+const photos = require('./photos').makePhotos(execute,{
+  async put(cloudPath,fileContent){return (await cloud.uploadFile({cloudPath,fileContent})).fileID},
+  async get(fileID){return (await cloud.downloadFile({fileID})).fileContent}
+})
 exports.main = async event => {
   try {
     const wxContext = cloud.getWXContext()
     if (!process.env.YOUANDME_APPID || wxContext.APPID !== process.env.YOUANDME_APPID) throw new InputError('云函数应用身份配置不匹配')
-    const data = await execute(wxContext.OPENID,event.action,event.data || {})
+    if (typeof event.action !== 'string' || event.action.startsWith('asset')) throw new InputError('操作不存在')
+    const handler=['upload','photo'].includes(event.action) ? photos : execute
+    const data = await handler(wxContext.OPENID,event.action,event.data || {})
     return {ok:true,data}
   } catch (e) {
     return {ok:false,message:e instanceof InputError ? e.message : '云端暂时不可用，请重试'}

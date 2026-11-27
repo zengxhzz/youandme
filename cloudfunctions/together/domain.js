@@ -58,7 +58,7 @@ function makeService(store, ids, extra = {}) {
       }
       demand(paired,'请先完成双人配对')
       if (action === 'list') return {listRoom:room.id}
-      demand(Object.hasOwn(extra,action), '操作不存在')
+      demand(Object.prototype.hasOwnProperty.call(extra,action), '操作不存在')
       return extra[action]({tx,room,user,p,now,newId})
     })
     if (result && result.failure) throw new InputError(result.failure)
