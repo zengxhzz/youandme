@@ -75,8 +75,10 @@ test('uniCloud adapter handles new users, propagates failures, and uses transact
     async get(){if(failure) throw Error('offline');return {data:docs.has(key)?{_id:key,...docs.get(key)}:null}},
     async set(value){docs.set(key,value)}
   })}
-  const store = makeStore({collection:()=>collection,runTransaction:(fn,n)=>{
-    assert.ok(n>=3);return fn({collection:name=>{assert.equal(name,'youandme');return collection}})
+  let commits = 0, rollbacks = 0
+  const store = makeStore({collection:()=>collection,async startTransaction(){
+    return {collection:name=>{assert.equal(name,'youandme');return collection},
+      async commit(){commits++},async rollback(){rollbacks++}}
   }})
   await store.transaction(async tx=>{
     assert.equal(await tx.get('new'),null)
@@ -85,6 +87,24 @@ test('uniCloud adapter handles new users, propagates failures, and uses transact
   })
   failure=true
   await assert.rejects(store.transaction(tx=>tx.get('new')),/offline/)
+  assert.equal(commits,1)
+  assert.equal(rollbacks,1)
   assert.deepEqual(require('../uniCloud-alipay/database/youandme.schema.json').permission,
     {read:false,create:false,update:false,delete:false})
+})
+
+test('explicit transactions retry provider write conflicts only and stop after five attempts',async()=>{
+  let starts=0, rollbacks=0
+  const store=makeStore({collection:()=>({}),async startTransaction(){
+    starts++
+    return {collection:()=>({}),async rollback(){rollbacks++},async commit(){}}
+  }})
+  const conflict = Error('code: 100104, error: (WriteConflict) WriteConflict')
+  await assert.rejects(store.transaction(async()=>{throw conflict}),e=>e===conflict)
+  assert.equal(starts,5)
+  assert.equal(rollbacks,5)
+  const offline=Error('network offline')
+  await assert.rejects(store.transaction(async()=>{throw offline}),e=>e===offline)
+  assert.equal(starts,6)
+  assert.equal(rollbacks,6)
 })

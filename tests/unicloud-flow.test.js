@@ -16,18 +16,22 @@ function provider() {
         .filter(([id,v])=>v.scope===scope && (!_id || id>_id.gt)).sort(([a],[b])=>a.localeCompare(b))
         .slice(0,n).map(([id,v])=>({...v,_id:id}))})})})}}}
     },
-    async runTransaction(work, attempts) {
-      for(let i=0;i<attempts;i++) {
-        const snapshot=structuredClone(records), before=new Map(versions), reads=new Set(), writes=new Map()
-        const result=await work({collection:()=>({doc:id=>({
+    async startTransaction() {
+      const snapshot=structuredClone(records), before=new Map(versions), reads=new Set(), writes=new Map()
+      return {
+        collection:()=>({doc:id=>({
           async get(){reads.add(id);return {data:structuredClone(writes.get(id) || snapshot.get(id) || null)}},
           async set(value){reads.add(id);writes.set(id,structuredClone(value))}
-        })})})
-        if(Array.from(reads).some(id=>before.get(id)!==versions.get(id))){conflicts++;continue}
-        for(const [id,value] of writes){records.set(id,value);versions.set(id,(versions.get(id)||0)+1)}
-        return result
+        })}),
+        async commit() {
+          if(Array.from(reads).some(id=>before.get(id)!==versions.get(id))){
+            conflicts++
+            throw Error('code: 100104, error: (WriteConflict) WriteConflict')
+          }
+          for(const [id,value] of writes){records.set(id,value);versions.set(id,(versions.get(id)||0)+1)}
+        },
+        async rollback(){writes.clear()}
       }
-      throw Error('transaction contention')
     }
   }
   return {database:()=>db,conflicts:()=>conflicts,

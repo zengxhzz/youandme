@@ -2,8 +2,8 @@
   "name": "youandme",
   "appid": "__UNI__1C736F9",
   "description": "两个人 · uniCloud 支付宝云后端",
-  "versionName": "0.2.0",
-  "versionCode": "20",
+  "versionName": "0.2.1",
+  "versionCode": "21",
   "mp-weixin": {
     "appid": "wxc8154defa76dddeb"
   }
