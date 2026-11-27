@@ -14,6 +14,10 @@ Page(screen({
     return {wish,votes,agree,placeName:place && place.name,myVote:wish.votes[s.me],missing:false}
   },
   methods:{
+    memory(){
+      const w=this.data.wish
+      wx.navigateTo({url:'/pages/memory/index?'+(w.memory?'id='+w.memory:'wish='+w.id)})
+    },
     mode(e){this.setData({mode:e.currentTarget.dataset.mode})},
     async pick(){try{this.setData({place:await selectPlace()})}catch(e){if(!/cancel/.test(e.errMsg || ''))this.setData({error:'无法选择地点，请检查定位授权'})}},
     clearPlace(){this.setData({place:null})},clearDate(){this.setData({date:''})},

@@ -1,0 +1,1 @@
+.grid{display:flex;flex-wrap:wrap;margin:28rpx 0 40rpx;text-align:center;}.day,.week{width:14.2857%;height:78rpx;line-height:65rpx;position:relative;}.week{color:#7b726e;font-size:26rpx;}.active{background:#54768e;color:white;border-radius:16rpx;}.point{position:absolute;bottom:6rpx;left:46%;width:9rpx;height:9rpx;background:#df946e;border-radius:50%;}

@@ -1,0 +1,36 @@
+const test=require('node:test'),assert=require('node:assert/strict')
+const {fixture}=require('./helpers.cjs')
+const {footprints,calendar}=require('../miniprogram/shared/history')
+test('a wish becomes a visit linked from the same place and calendar date, including repeat visits',async()=>{
+  const {call,pair}=fixture();await pair()
+  const {id:like}=await call('b','like',{subject:'a',title:'江边看日落',request:'myLike'})
+  const {id:wish}=await call('a','wishFrom',{id:like,request:'wish'})
+  const loc={name:'江边步道',latitude:30.57,longitude:114.3}
+  await call('a','plan',{id:wish,revision:1,date:'2026-11-27',place:loc,request:'plan'})
+  let rows=(await call('b','list')).rows
+  assert.equal(footprints(rows)[0].visited,false)
+  const {id}=await call('b','complete',{id:wish,revision:2,date:'2026-11-27',request:'finished'})
+  const duplicate=await call('a','complete',{id:wish,revision:2,date:'2026-11-27',request:'alsofinished'})
+  assert.equal(duplicate.id,id)
+  await Promise.all(['a','b'].map(u=>call(u,'memoryNote',{id,text:u+'的留言',request:'note'})))
+  await call('b','visit',{place:loc,date:'2026-12-02',text:'又来了',request:'return'})
+  rows=(await call('a','list')).rows
+  const [pin]=footprints(rows)
+  assert.equal(pin.visits.length,2);assert.equal(pin.visited,true)
+  assert.equal(pin.visits.find(v=>v.date==='2026-11-27').id,id)
+  const month=calendar('2026-11-27',rows)
+  assert.equal(month.cells[6].date,'2026-11-01');assert.equal(month.entries[0].id,id)
+  assert.deepEqual(month.entries[0].notes,{a:'a的留言',b:'b的留言'})
+  assert.equal(rows.find(r=>r.id===wish).memory,id)
+  await pair('c','d')
+  await assert.rejects(call('c','memoryNote',{id,text:'no',request:'foreign'}),/无权/)
+  await assert.rejects(call('c','visit',{date:'2026-12-03',place:{id:pin.id},request:'foreign'}),/无权/)
+})
+test('a wish with no location or appointment can be completed and found in calendar',async()=>{
+  const {call,pair}=fixture();await pair()
+  const {id}=await call('a','wish',{mode:'note',title:'读信',request:'letter'})
+  const {id:memory}=await call('b','complete',{id,revision:1,date:'2028-02-29',request:'done'})
+  const rows=(await call('a','list')).rows
+  assert.equal(footprints(rows).length,0)
+  assert.equal(calendar('2028-02-29',rows).entries[0].id,memory)
+})

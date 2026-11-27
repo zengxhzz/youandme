@@ -6,7 +6,9 @@
     "pages/map/index",
     "pages/planet/index",
     "pages/compose/index",
-    "pages/wish/index"
+    "pages/wish/index",
+    "pages/memory/index",
+    "pages/calendar/index"
   ],
   "window": {
     "navigationBarTitleText": "两个人",
