@@ -1,0 +1,11 @@
+{
+  "name": "youandme",
+  "version": "0.2.0",
+  "main": "index.js",
+  "private": true,
+  "cloudfunction-config": {
+    "memorySize": 256,
+    "timeout": 20,
+    "path": "/youandme"
+  }
+}

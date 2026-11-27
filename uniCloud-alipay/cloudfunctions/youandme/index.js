@@ -1,0 +1,49 @@
+const crypto = require('crypto')
+const {makeService, InputError} = require('./domain')
+const commands = require('./commands')
+const {makeStore} = require('./store')
+const {SPACE_ID, identity, serverKey, wechatExchange, SessionError} = require('./identity')
+const {privateStorage} = require('./storage')
+const {makePhotos} = require('./photos')
+
+function reply(statusCode, body) {
+  return {mpserverlessComposedResponse:true, isBase64Encoded:false, statusCode,
+    headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}, body:JSON.stringify(body)}
+}
+function makeEndpoint(auth, execute, photos) {
+  return async (event, context) => {
+    try {
+      const space = context && context.SPACEINFO
+      if (!space || space.spaceId !== SPACE_ID || space.provider !== 'alipay' || context.SOURCE !== 'http') return reply(403, {ok:false,message:'服务空间或调用来源无效'})
+      if (event.httpMethod !== 'POST') return reply(405, {ok:false,message:'请使用 POST'})
+      if (typeof event.body !== 'string' || event.body.length > 1200000) return reply(400, {ok:false,message:'请求体无效'})
+      let input
+      try { input = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body,'base64').toString('utf8') : event.body) }
+      catch { throw new InputError('请求体无效') }
+      if (!input || typeof input.action !== 'string' || !input.data || typeof input.data !== 'object' || Array.isArray(input.data)) throw new InputError('操作参数无效')
+      const {action, data} = input
+      if (action === 'login') return reply(200, {ok:true,data:await auth.login(data.code)})
+      const headers = event.headers || {}
+      const user = await auth.verify(headers.authorization || headers.Authorization)
+      if (action.startsWith('asset')) throw new InputError('操作不存在')
+      const handler = action === 'upload' || action === 'photo' ? photos : execute
+      return reply(200, {ok:true,data:await handler(user, action, data)})
+    } catch (e) {
+      const status = e instanceof SessionError ? 401 : e instanceof InputError ? 400 : 503
+      return reply(status, {ok:false,message:status === 503 ? '云端暂时不可用，请重试' : e.message})
+    }
+  }
+}
+let endpoint
+exports.main = async (event, context) => {
+  if (!endpoint) {
+    const store = makeStore(uniCloud.database())
+    const key = serverKey(store)
+    const auth = identity(key, wechatExchange(uniCloud.httpclient, process.env.WECHAT_APP_SECRET))
+    const execute = makeService(store, {now:Date.now,id:()=>crypto.randomBytes(12).toString('hex'),
+      code:()=>crypto.randomInt(1000000).toString().padStart(6,'0')}, commands)
+    endpoint = makeEndpoint(auth, execute, makePhotos(execute, privateStorage(uniCloud, key)))
+  }
+  return endpoint(event, context)
+}
+exports.makeEndpoint = makeEndpoint

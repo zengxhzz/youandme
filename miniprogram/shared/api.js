@@ -1,8 +1,8 @@
-const settings = require('../settings')
+const {live} = require('./transport')
 const {memoryStore} = require('../demo/store')
 const {makeService,commands} = require('../demo/commands')
 const key = 'youandme.demo.v1'
-let demoUser = '', initialized = false
+let demoUser = ''
 const token = () => Date.now().toString(36) + Math.random().toString(36).slice(2,11)
 const demo = makeService(memoryStore(() => wx.getStorageSync(key) || {}, d => wx.setStorageSync(key,d)), {
   now:Date.now,id:token,code:() => String(Math.floor(100000 + Math.random()*900000))
@@ -54,11 +54,7 @@ async function call(action,data={}) {
     }
     return demo(demoUser,action==='photo'?'assetInfo':action,data)
   }
-  if (!settings.cloudEnv) throw Error('尚未配置本项目的云环境')
-  if (!initialized) {wx.cloud.init({env:settings.cloudEnv}); initialized=true}
-  const res = await wx.cloud.callFunction({name:'together',data:{action,data}})
-  if (!res.result || !res.result.ok) throw Error(res.result && res.result.message || '云端连接失败')
-  return res.result.data
+  return live(action,data)
 }
 module.exports = {call,token,canDemo,enterDemo,isDemo:() => !!demoUser,
   switchDemo() {if(demoUser) demoUser=demoUser === 'demo_a' ? 'demo_b' : 'demo_a'}}

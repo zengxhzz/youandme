@@ -22,6 +22,5 @@
   "appid": "wxc8154defa76dddeb",
   "editorSetting": {},
   "projectname": "youandme",
-  "miniprogramRoot": "miniprogram/",
-  "cloudfunctionRoot": "cloudfunctions/"
+  "miniprogramRoot": "miniprogram/"
 }

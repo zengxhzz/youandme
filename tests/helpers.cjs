@@ -1,5 +1,5 @@
-const {makeService} = require('../cloudfunctions/together/domain')
-const commands = require('../cloudfunctions/together/commands')
+const {makeService} = require('../uniCloud-alipay/cloudfunctions/youandme/domain')
+const commands = require('../uniCloud-alipay/cloudfunctions/youandme/commands')
 const {memoryStore} = require('../miniprogram/demo/store')
 function fixture() {
   let docs = {}, seq = 0, time = Date.now()

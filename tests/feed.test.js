@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const {fixture} = require('./helpers.cjs')
-const {makePhotos} = require('../cloudfunctions/together/photos')
+const {makePhotos} = require('../uniCloud-alipay/cloudfunctions/youandme/photos')
 test('retrying a publication creates one post, partner replies and links a wish',async()=>{
   const {call,pair}=fixture();await pair()
   const data={text:'今天的晚霞',request:'sameclick'}

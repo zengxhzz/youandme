@@ -3,7 +3,7 @@ const path=require('node:path')
 const root=path.resolve(__dirname,'..')
 const names=['domain','records','locations','plans','memories','commands']
 const modules=names.map(name=>{
-  const source=fs.readFileSync(path.join(root,'cloudfunctions/together',name+'.js'),'utf8').trim()
+  const source=fs.readFileSync(path.join(root,'uniCloud-alipay/cloudfunctions/youandme',name+'.js'),'utf8').trim()
   const body=source.replace(/require\('\.\/(\w+)'\)/g,(_,dep)=>{
     if(names.indexOf(dep)<0 || names.indexOf(dep)>=names.indexOf(name))throw Error('Unexpected dependency '+dep)
     return 'modules.'+dep
