@@ -20,6 +20,7 @@ async function choose(count){
 }
 async function upload(paths) {
   const photos=[]
+  if(!paths.length)return photos
   const fs=wx.getFileSystemManager()
   for(const path of paths) {
     const {data}=await invoke(o=>fs.readFile(o),{filePath:path,encoding:'base64'})

@@ -5,13 +5,14 @@ Page(screen({
   data:{id:'',mode:'note',title:'',a:'',b:'',date:'',place:null,editing:false},
   load(q){this.setData({id:q.id || ''});this.req=api.token()},
   derive(s,rows){
-    if(!this.data.id)return {}
+    const savedPlaces=rows.filter(r=>r.kind==='place')
+    if(!this.data.id)return {savedPlaces}
     const wish=rows.find(r=>r.kind==='wish' && r.id===this.data.id)
     if(!wish)return {missing:true}
     const place=rows.find(r=>r.kind==='place' && r.id===wish.place) || null
     const votes=s.members.map(m=>({id:m.id,name:m.name,choice:wish.votes[m.id]}))
     const agree=wish.mode==='note' || (votes[0].choice!=null && votes[0].choice===votes[1].choice)
-    return {wish,votes,agree,placeName:place ? place.name : '',myVote:wish.votes[s.me]==null ? -1 : wish.votes[s.me],missing:false}
+    return {wish,votes,agree,savedPlaces,placeName:place ? place.name : '',myVote:wish.votes[s.me]==null ? -1 : wish.votes[s.me],missing:false}
   },
   methods:{
     memory(){
@@ -20,6 +21,10 @@ Page(screen({
     },
     mode(e){this.setData({mode:e.currentTarget.dataset.mode})},
     async pick(){try{this.setData({place:await selectPlace()})}catch(e){if(!/cancel/.test(e.errMsg || ''))this.setData({error:'无法选择地点，请检查定位授权'})}},
+    saved(e){
+      const p=this.data.savedPlaces[Number(e.detail.value)]
+      if(p)this.setData({place:{id:p.id,name:p.name}})
+    },
     clearPlace(){this.setData({place:null})},clearDate(){this.setData({date:''})},
     create(){this.act(async()=>{
       const d=this.data
