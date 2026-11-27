@@ -1,1 +1,7 @@
-{"navigationBarTitleText":"两个人","usingComponents":{"private-photo":"/components/private-photo/index"}}
+{
+  "navigationBarTitleText": "两个人",
+  "usingComponents": {
+    "private-photo": "/components/private-photo/index"
+  },
+  "enablePullDownRefresh": true
+}
