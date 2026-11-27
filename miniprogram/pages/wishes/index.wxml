@@ -1,6 +1,6 @@
 <import src="/shared/banner.wxml"/>
 <view class="screen"><template is="banner" data="{{names}}"/><view class="heading">下次一起</view>
   <view class="seg"><button class="{{filter==='want'?'chosen':''}}" data-id="want" bindtap="filter">想做</button><button class="{{filter==='planned'?'chosen':''}}" data-id="planned" bindtap="filter">已约好</button><button class="{{filter==='done'?'chosen':''}}" data-id="done" bindtap="filter">做过</button></view>
-  <view class="card row" wx:for="{{wishes}}" wx:key="id" data-id="{{item.id}}" bindtap="view"><private-photo wx:if="{{item.photos.length}}" class="thumb" shape="thumb" photo-id="{{item.photos[0]}}"/><image wx:else class="thumb" mode="aspectFill" src="{{item.cover}}"/><view class="grow"><view class="title">{{item.title}}</view><view class="muted">{{item.selected || item.date}}</view></view><text>›</text></view>
+  <view class="card row" wx:for="{{wishes}}" wx:key="id" data-id="{{item.id}}" bindtap="view"><private-photo wx:if="{{item.photos.length}}" class="thumb" shape="thumb" photo-id="{{item.photos[0]}}"/><image wx:elif="{{item.cover}}" class="thumb" mode="aspectFill" src="{{item.cover}}"/><view class="grow"><view class="title">{{item.title}}</view><view class="muted">{{item.selected || item.date}}</view></view><text>›</text></view>
   <view class="card muted" wx:if="{{session && !wishes.length}}">这里还没有心愿</view><button bindtap="go" data-page="wish">＋ 添加心愿</button><view class="error" bindtap="retry">{{error}}</view>
 </view>
