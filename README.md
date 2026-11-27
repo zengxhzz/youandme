@@ -1,31 +1,32 @@
 # youandme · 两个人
 
-用微信开发者工具导入本目录。项目 AppID 为 `wxc8154defa76dddeb`，前端在 `miniprogram/`，云函数在 `cloudfunctions/together/`，三张设计稿在 `design/`。
+情侣微信小程序。用微信开发者工具导入项目根目录，微信 AppID 为 `wxc8154defa76dddeb`。原生前端在 `miniprogram/`，三张设计稿在 `design/`。支付宝云后端在 `uniCloud-alipay/cloudfunctions/youandme/`。
 
-## 本地预览
+## 本机运行
 
-点「进入本机演示」即可查看设计中的人物、照片、星球和足迹。在「我们」页底部切换演示成员，分别回复动态、投票或写留言。演示只在开发版开放，使用本机独立存储。体验版和正式版通过微信云函数获取当前用户的 OPENID。
+开发版登录页提供「进入本机演示」。在「我们」页切换演示成员，可以分别发布动态、投票或写留言。体验版和正式版使用微信登录。运行 `node --test` 执行测试，运行 `node scripts/sync-demo.js --check` 检查演示与服务端业务逻辑的一致性。修改业务模块后用 `node scripts/sync-demo.js` 更新演示。
 
-运行 `node --test` 执行逻辑与页面回归。修改云函数业务模块后运行 `node scripts/sync-demo.js` 更新本机演示，再运行 `node scripts/sync-demo.js --check` 核对。GitHub Actions 在 push 和 PR 时执行校验和测试。
+## 云端配置
 
-## 配置已确认的微信云环境
+| 项目 | 配置 |
+| --- | --- |
+| 服务商和空间 | uniCloud 支付宝云，`youandme`，`env-00jy73byhpm2` |
+| DCloud 应用 | `youandme`，`__UNI__1C736F9` |
+| 云函数 | `youandme`，Node.js 18，HTTP 路径 `/youandme` |
+| 云数据库 | `youandme`，客户端读、创建、修改、删除均为 false。复合索引 `scope_id` 按 `scope`、`_id` 升序排列 |
+| 内置云存储 | 根目录下的 `youandme/` 设为私有。云函数只写入 AES-256-GCM 密文 |
+| 体验版 request 合法域名 | `https://env-00jy73byhpm2.dev-hz.cloudbasefunction.cn` |
+| 正式版 request 合法域名 | 在同一空间绑定已在阿里云接入备案的 HTTPS 域名，再设置 `miniprogram/settings.js` 的 `releaseEndpoint`，包含路径 `/youandme` |
 
-1. 在本 AppID 的云开发控制台确认文档型数据库环境 ID。将 ID 写入 `miniprogram/settings.js` 的 `cloudEnv`。环境 ID 是前端配置，私钥、AppSecret 和服务凭据保存在仓库外。
-2. 在该环境创建 `youandme` 集合，客户端读写权限均为关闭，权限模板见 `deploy/database.rules.json`。记录列表按 `scope` 过滤并按 `_id` 升序分页，可对应建立复合索引。
-3. 云存储的 `youandme/` 路径仅允许云函数访问。项目专用环境的前端权限模板在 `deploy/storage.rules.json`；复用环境时只配置该目录的规则，并核对其他业务的权限范围。照片由云函数验证成员后返回，客户端不持有存储服务凭据。
-4. 选择同一环境，将 `together` 作为 Node.js 云函数上传并部署，选择云端安装依赖。配置云函数环境变量 `YOUANDME_APPID=wxc8154defa76dddeb`。SDK 版本固定在该函数目录的 package.json。前端与云函数使用同一 Git 提交。
-5. 在公众平台的用户隐私保护指引中按实际用途配置头像、照片和选取地点。地图支持手动点选及取地图中心；启用微信地点搜索时还需相应接口权限。
+本空间本期免费套餐到 2026-12-28 23:59:59。资源上限保持在套餐的 100%。前台进入即检查版本，本人写入后刷新，近期有变更时约 12 秒再查；持续空闲时逐步延长到 10 分钟，后台停止。三个主页面支持下拉刷新。单个资源周期有 15,000 次云函数调用，照片的上传、下载和带宽另计。
 
-## 体验版验收与发布
+## 部署与微信联调
 
-- 用微信 A 创建邀请，微信 B 加入，两台设备退出重开。双方处于前台时每六秒检查空间版本，有变更时分页拉取；重新进入页面会立即检查。
-- A 发照片，B 阅读、回复并建立心愿。A、B 分别投票并处理意见不一致的情况。切断网络后检查草稿，恢复网络重试，核对记录条数。
-- 从喜好建立心愿，约定日期和地图位置，标记做过并留言。核对地图来访和日历条目打开同一回忆。无地点心愿可直接完成，再从日历打开。
-- 在隔离的联调数据中验证第三个微信身份读取、回复、改计划和读取照片被拒，核对数据库与存储客户端权限。测试环境数据与正式内容分开。
-- 记录被验证的 AppID、环境 ID、Git SHA 与版本号。开发者工具上传后，在公众平台「管理 → 版本管理」选择对应开发版本设为体验版。体验通过后提交审核，按平台实际审核状态记录审核版本，通过后发布并核实线上版本。
+1. 用空间所有者的 DCloud 账号登录 HBuilderX，导入根目录并将 `uniCloud-alipay` 关联至上述空间。仅上传 `cloudfunctions/youandme`，在云函数详情核对 URL 化路径及版本。数据库和索引文件在 `uniCloud-alipay/database/`。
+2. 在该函数详情的「环境变量」设置 `WECHAT_APP_SECRET` 为上述微信小程序的 AppSecret。前端仅发送 `wx.login` 的一次性 code。服务端向微信换取身份，在受限集合中保存自动生成的签名和加密根密钥。保留 `server_credentials_v1` 记录以便重新登录后识别同一用户、读取已存照片。
+3. 在微信公众平台该小程序的「开发管理 → 开发设置 → 服务器域名」追加上表对应的 request 域名，保留已有配置。开发者工具刷新域名信息后重新编译。照片经同一 HTTPS 云函数返回，客户端无需直连云存储。在公众平台配好实际使用的照片、昵称、头像、选取地点等隐私说明及接口权限。
+4. 用微信 A 创建邀请码，让 B 和 C 尝试加入；核对仅一方成功。A 发布照片并重复提交，在另一台成员手机下拉刷新，应只有一条动态。另一成员回复并从动态创建心愿，A 应可看到同一心愿。使用独立第三个微信身份确认无法获取原空间内容、修改心愿、读取照片。联调用专用测试记录。
+5. 从喜欢星球创建心愿，约定日期与地点，标记做过，再通过地图与日历打开同一回忆。验证无地点的心愿也能完成。记录两台手机与三个微信账号的实测结果。
+6. 用同一 Git 版本上传微信开发版，在公众平台「版本管理」设为体验版。体验通过后提交审核，审核通过后发布并核对线上版本号。
 
-## 当前恢复点
-
-截至 2026-11-28，本地开发分支为 `feat/two-people`。当前 AppID 的云开发控制台显示开通套餐页面。仓库尚未配置 origin，云函数、数据库及存储权限尚未部署。体验版、审核和正式发布均待平台操作。
-
-恢复时先看 `git status --short --branch`、`git log -1` 和 `git remote -v`。收到确认的仓库 URL 后先读取远端默认分支、历史和保护要求，再接入分阶段提交并推送、查看 Actions、开 PR。收到已确认的云环境后从上面的配置和双设备验收继续。
+本次实际操作与平台状态见 [验收记录](docs/verification.md)。云端接口和存储行为依据 [DCloud 云函数 URL 化](https://doc.dcloud.net.cn/uniCloud/http)、[云存储](https://doc.dcloud.net.cn/uniCloud/storage/dev) 和 [环境变量](https://doc.dcloud.net.cn/uniCloud/cf-env-variables.html)。
