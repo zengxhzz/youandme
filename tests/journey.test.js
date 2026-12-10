@@ -34,7 +34,11 @@ test('page handlers link a preference, scheduled wish, map visit and calendar de
   const memory=visit.data.id
   who='a'
   const map=await page('map')
-  assert.equal(map.data.current.visits[0].id,memory)
+  assert.equal(map.data.places[0].visits[0].id,memory)
+  map.mark({detail:{markerId:map.data.markers[0].id}})
+  assert.equal(route,'/pages/memory/index?place='+loc.id)
+  const mapDetail=await page('memory',{place:loc.id})
+  assert.equal(mapDetail.data.visits[0].id,memory)
   const cal=await page('calendar')
   cal.setDay('2026-11-28')
   assert.equal(cal.data.entries[0].id,memory)
@@ -42,4 +46,73 @@ test('page handlers link a preference, scheduled wish, map visit and calendar de
   assert.equal(route,'/pages/memory/index?id='+memory)
   const detail=await page('memory',{id:memory})
   assert.equal(detail.data.visits[0].comments.find(m=>m.id==='b').text,'还好带了伞。')
+})
+
+test('map routes known places straight to recording and saves a new place only with its first visit',async()=>{
+  const {call,pair}=fixture()
+  await pair()
+  const api=require('../miniprogram/shared/api')
+  api.call=(action,data)=>call('a',action,data)
+  let route, incoming
+  let picked={name:'湖边',latitude:31.22,longitude:121.46}
+  global.wx={getStorageSync(){},showToast(){},navigateBack(){},navigateTo(options){
+    route=options.url
+    if(route.startsWith('/pages/place/')){
+      if(picked)options.events.choose(picked)
+      else options.events.dismiss()
+    }
+    if(options.success)options.success({eventChannel:{emit(name,value){
+      assert.equal(name,'place')
+      incoming=value
+    }}})
+  }}
+  async function page(name,query={}){
+    let definition
+    global.Page=value=>{definition=value}
+    const path=require.resolve('../miniprogram/pages/'+name+'/index')
+    delete require.cache[path]
+    require(path)
+    const instance={...definition,visible:true,generation:1,data:{...definition.data},
+      setData(value){Object.assign(this.data,value)},
+      getOpenerEventChannel(){return {on(event,fn){if(event==='place' && incoming)fn(incoming)}}}}
+    instance.onLoad(query)
+    await instance.refresh(true)
+    return instance
+  }
+  const existing=await call('a','savePlace',{place:{name:'旧书店',latitude:30.51,longitude:114.30},request:'bookshop'})
+  const map=await page('map')
+  map.record({currentTarget:{dataset:{id:existing.id}}})
+  assert.equal(route,'/pages/memory/index?place='+existing.id+'&record=1')
+  assert.equal((await page('memory',{place:existing.id,record:'1'})).data.mode,'visit')
+
+  await map.add({currentTarget:{dataset:{intent:'visit'}}})
+  assert.equal(route,'/pages/memory/index?record=1')
+  assert.deepEqual(incoming,picked)
+  assert.equal((await call('a','list')).rows.filter(row=>row.kind==='place').length,1)
+  const memory=await page('memory',{record:'1'})
+  memory.setData({text:'下次再来'})
+  await memory.save()
+  assert.equal(memory.data.error,'')
+  const rows=(await call('b','list')).rows
+  const newPlace=rows.find(row=>row.name==='湖边')
+  assert.equal(rows.find(row=>row.kind==='memory').place,newPlace.id)
+  await map.refresh(true)
+  map.filter({currentTarget:{dataset:{filter:'visited'}}})
+  map.filter({currentTarget:{dataset:{filter:'visited'}}})
+  assert.deepEqual(map.data.places.map(place=>place.name),['湖边'])
+  map.filter({currentTarget:{dataset:{filter:'wanted'}}})
+  assert.deepEqual(map.data.places.map(place=>place.name),['旧书店'])
+  map.setData({latitude:newPlace.latitude,longitude:newPlace.longitude})
+  map.open({currentTarget:{dataset:{id:existing.id}}})
+  assert.equal(map.data.latitude,30.51)
+  assert.equal(map.data.longitude,114.30)
+  assert.equal(route,'/pages/memory/index?place='+existing.id)
+
+  picked=null
+  await map.add({currentTarget:{dataset:{intent:'want'}}})
+  assert.equal(map.data.error,'')
+  assert.equal((await call('a','list')).rows.filter(row=>row.kind==='place').length,2)
+  picked={name:'花市',latitude:30.56,longitude:114.29}
+  await map.add({currentTarget:{dataset:{intent:'want'}}})
+  assert.ok(map.data.places.some(place=>place.name==='花市' && !place.visited))
 })

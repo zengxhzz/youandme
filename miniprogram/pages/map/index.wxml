@@ -1,4 +1,31 @@
-<view class="screen"><view class="row spread"><view class="row"><button class="small {{filter==='visited'?'':'secondary'}}" bindtap="filter" data-filter="visited">● 去过</button><button class="small {{filter==='wanted'?'':'secondary'}}" data-filter="wanted" bindtap="filter">◇ 想去</button></view><button class="small secondary" data-page="calendar" bindtap="go">双人日历</button></view>
-<map class="map" id="atlas" latitude="{{latitude}}" longitude="{{longitude}}" scale="{{scale}}" markers="{{markers}}" bindmarkertap="mark" bindcallouttap="mark" bindregionchange="region"/>
-<view class="card" wx:if="{{current}}"><view class="row spread"><view><view class="title">{{current.name}}</view><view class="muted">{{current.visited?'去过 '+current.visits.length+' 次':'想去'}}</view></view><button class="small" bindtap="visits">{{current.visited?'查看回忆':'记一次来访'}} ›</button></view><view wx:for="{{current.wishes}}" wx:key="id" data-id="{{item.id}}" bindtap="wish">{{item.title}}　›</view></view><view class="card muted" wx:else>还没有这类地点</view>
-<button class="secondary" bindtap="add" disabled="{{busy || !session}}">＋ 想去的地点</button><view class="row places"><button class="small secondary" wx:for="{{pins}}" wx:key="id" data-id="{{item.id}}" bindtap="choose">{{item.name}}</button></view><view class="error" bindtap="retry">{{error}}</view></view>
+<view class="screen map-page">
+  <view class="row spread">
+    <view class="heading">足迹</view>
+    <button class="calendar-link secondary" data-page="calendar" bindtap="go">双人日历</button>
+  </view>
+  <view class="map-actions">
+    <button class="secondary" data-intent="want" bindtap="add" disabled="{{busy || !session}}">＋ 添加想去</button>
+    <button data-intent="visit" bindtap="add" disabled="{{busy || !session}}">＋ 记录去过</button>
+  </view>
+  <view class="error" wx:if="{{error}}" bindtap="retry">{{error}} · 点击重试</view>
+  <map class="map" id="atlas" latitude="{{latitude}}" longitude="{{longitude}}" scale="{{scale}}"
+    markers="{{markers}}" bindmarkertap="mark" bindregionchange="region"/>
+  <view class="seg map-filters" aria-label="按地点状态筛选">
+    <button class="{{filter==='all'?'chosen':''}}" data-filter="all" bindtap="filter">全部</button>
+    <button class="{{filter==='wanted'?'chosen':''}}" data-filter="wanted" bindtap="filter">想去</button>
+    <button class="{{filter==='visited'?'chosen':''}}" data-filter="visited" bindtap="filter">去过</button>
+  </view>
+  <view class="card place-row" wx:for="{{places}}" wx:key="id">
+    <button class="place-link" data-id="{{item.id}}" bindtap="open">
+      <image class="place-icon" src="{{item.visited?'/assets/visited.png':'/assets/wanted.png'}}" mode="aspectFit"/>
+      <view class="place-copy">
+        <view class="place-name">{{item.name}}</view>
+        <view class="muted">{{item.visited?'去过 '+item.visits.length+' 次 · 看回忆':'想去 · 看地点'}}</view>
+      </view>
+    </button>
+    <button class="place-record secondary" data-id="{{item.id}}" bindtap="record">记来访</button>
+  </view>
+  <view class="empty-map muted" wx:if="{{!places.length && !error}}">
+    {{!session?'正在读取足迹…':filter==='visited'?'还没有来访记录':filter==='wanted'?'还没有想去的地点':'还没有地点'}}
+  </view>
+</view>
