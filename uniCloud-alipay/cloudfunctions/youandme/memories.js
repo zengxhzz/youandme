@@ -7,10 +7,17 @@ async function memory(c,placeId,title,wish) {
 }
 module.exports={
   savePlace:mutation('savePlace',async c=>{
-    const id=await place(c,c.p.place);demand(id,'请选择地点');return {id}
+    const id=await place(c,c.p.place,{showOnMap:true})
+    demand(id,'请选择地点')
+    return {id}
+  }),
+  hidePlace:mutation('hidePlace',async c=>{
+    const location=await record(c,c.p.id,['place'])
+    if(!location.hiddenFromMap)await c.tx.put('row_'+location.id,{...location,hiddenFromMap:true})
+    return {id:location.id}
   }),
   visit:mutation('visit',async c=>{
-    const id=await place(c,c.p.place);demand(id,'请选择地点')
+    const id=await place(c,c.p.place,{showOnMap:true});demand(id,'请选择地点')
     const location=await record(c,id,['place'])
     return memory(c,id,location.name,'')
   }),

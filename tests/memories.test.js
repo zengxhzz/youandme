@@ -34,3 +34,29 @@ test('a wish with no location or appointment can be completed and found in calen
   assert.equal(footprints(rows).length,0)
   assert.equal(calendar('2028-02-29',rows).entries[0].id,memory)
 })
+
+test('removing a place hides it for both partners, preserves linked records and allows adding it back',async()=>{
+  const {call,pair}=fixture()
+  await pair()
+  const place={name:'江边步道',latitude:30.57,longitude:114.30}
+  const {id}=await call('a','savePlace',{place,request:'save'})
+  const {id:wish}=await call('a','wish',{mode:'note',title:'散步',place:{id},request:'wish'})
+  const {id:memory}=await call('b','visit',{place:{id},date:'2026-12-10',text:'看日落',request:'visit'})
+  await pair('c','d')
+  await assert.rejects(call('c','hidePlace',{id,request:'hide'}),/无权/)
+  assert.equal(footprints((await call('b','list')).rows)[0].id,id)
+  const removed=await Promise.all(['a','b'].map(user=>call(user,'hidePlace',{id,request:'hide'})))
+  assert.deepEqual(removed,[{id},{id}])
+  for(const user of ['a','b']){
+    const {rows}=await call(user,'list')
+    assert.deepEqual(footprints(rows),[])
+    assert.equal(rows.find(row=>row.id===wish).place,id)
+    assert.equal(calendar('2026-12-10',rows).entries[0].id,memory)
+  }
+  assert.equal((await call('b','savePlace',{place,request:'bring-back'})).id,id)
+  const [restored]=footprints((await call('a','list')).rows)
+  assert.equal(restored.visits[0].id,memory)
+  assert.equal(restored.wishes[0].id,wish)
+  await call('a','hidePlace',{id,request:'hide'})
+  assert.equal(footprints((await call('b','list')).rows)[0].id,id)
+})

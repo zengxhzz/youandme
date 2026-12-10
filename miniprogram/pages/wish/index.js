@@ -5,7 +5,7 @@ Page(screen({
   data:{id:'',mode:'note',title:'',a:'',b:'',date:'',place:null,editing:false},
   load(q){this.setData({id:q.id || ''});this.req=api.token()},
   derive(s,rows){
-    const savedPlaces=rows.filter(r=>r.kind==='place')
+    const savedPlaces=rows.filter(r=>r.kind==='place' && !r.hiddenFromMap)
     if(!this.data.id)return {savedPlaces}
     const wish=rows.find(r=>r.kind==='wish' && r.id===this.data.id)
     if(!wish)return {missing:true}

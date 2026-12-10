@@ -1,5 +1,6 @@
 const {screen}=require('../../shared/screen')
 const {localDay}=require('../../shared/history')
+const {invoke}=require('../../shared/wx')
 const api=require('../../shared/api')
 const media=require('../../shared/media')
 Page(screen({
@@ -31,6 +32,26 @@ Page(screen({
       this.setData({mode:'',paths:[]})
     },
     openWish(e){wx.navigateTo({url:'/pages/wish/index?id='+encodeURIComponent(e.currentTarget.dataset.id)})},
+    hidePlace(){
+      const place=this.data.place
+      return this.act(async()=>{
+        const {confirm}=await invoke(wx.showModal,{
+          title:'从足迹移除地点？',
+          content:'「'+place.name+'」会从两个人的地图和地点列表移除，日历回忆和关联心愿会保留。',
+          confirmText:'移除',
+          confirmColor:'#a04837'
+        })
+        if(!confirm)return
+        await api.call('hidePlace',{id:place.id,request:api.token()})
+        wx.navigateBack()
+      })
+    },
+    restorePlace(){
+      return this.act(async()=>{
+        await api.call('savePlace',{place:{id:this.data.place.id},request:api.token()})
+        wx.showToast({title:'已加回足迹',icon:'success'})
+      })
+    },
     add(){this.act(async()=>this.setData({paths:this.data.paths.concat(await media.choose(4-this.data.paths.length))}))},
     save(){return this.act(async()=>{
       const d=this.data

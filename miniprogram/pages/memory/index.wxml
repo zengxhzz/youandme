@@ -1,4 +1,10 @@
-<view class="screen"><view class="heading">{{heading}}</view><view wx:if="{{!mode}}">
+<view class="screen">
+<view class="row spread memory-heading">
+  <view class="heading grow">{{heading}}</view>
+  <button wx:if="{{!mode && place && place.hiddenFromMap}}" class="secondary small place-action" disabled="{{busy}}" bindtap="restorePlace">加回足迹</button>
+  <button wx:elif="{{!mode && place && placeId && !id}}" class="secondary small place-action remove-place" disabled="{{busy}}" bindtap="hidePlace">移除地点</button>
+</view>
+<view wx:if="{{!mode}}">
 <view wx:for="{{visits}}" wx:key="id" class="card"><view class="muted">{{item.date}}</view><view class="title">{{item.title}}</view><private-photo wx:for="{{item.photos}}" wx:key="*this" wx:for-item="pic" photo-id="{{pic}}"/><view wx:for="{{item.comments}}" wx:for-item="c" wx:key="id"><text class="heart">{{c.name}}　</text>{{c.text || '还没留言'}}</view><button class="secondary small" bindtap="begin" data-id="{{item.id}}">写留言 / 添照片</button></view>
 <view wx:if="{{!visits.length}}" class="card muted">还没有来访记录</view><button wx:if="{{place && !id}}" bindtap="begin">记一次来访</button></view>
 <view wx:else><view class="card">{{mode==='edit'?'这次来访的留言':mode==='complete'?'标记做过，写下回忆':'记一次来访'}}</view><picker wx:if="{{mode!=='edit'}}" mode="date" value="{{date}}" bindchange="field" data-field="date"><view class="field">{{date}}</view></picker><textarea class="field" maxlength="1000" placeholder="想留下的话（选填）" value="{{text}}" data-field="text" bindinput="field"/><image wx:for="{{paths}}" wx:key="*this" class="thumb" src="{{item}}" mode="aspectFill"/><button wx:if="{{paths.length<4}}" class="secondary" bindtap="add" disabled="{{busy}}">＋ 照片</button><button disabled="{{busy || !session || (mode==='visit' && !place && !pendingPlace)}}" loading="{{busy}}" bindtap="save">保存回忆</button><button wx:if="{{mode!=='complete'}}" class="secondary small" bindtap="cancel">取消</button></view>

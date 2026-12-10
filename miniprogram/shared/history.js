@@ -2,7 +2,7 @@ const pad=n=>String(n).padStart(2,'0')
 function localDay(d=new Date()){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function shiftMonth(day,step){const [y,m]=day.split('-').map(Number);return localDay(new Date(y,m-1+step,1))}
 function footprints(rows){
-  return rows.filter(r=>r.kind==='place').map(p=>{
+  return rows.filter(r=>r.kind==='place' && !r.hiddenFromMap).map(p=>{
     const visits=rows.filter(r=>r.kind==='memory' && r.place===p.id).sort((a,b)=>b.date.localeCompare(a.date) || b.created-a.created)
     const wishes=rows.filter(r=>r.kind==='wish' && r.place===p.id && r.status!=='done')
     return {...p,visited:!!visits.length,visits,wishes}
