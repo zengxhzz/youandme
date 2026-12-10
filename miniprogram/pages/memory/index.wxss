@@ -1,1 +1,4 @@
 
+.memory-heading .heading { overflow-wrap: anywhere; }
+.memory-heading .place-action { flex-shrink: 0; min-height: 84rpx; margin: 0; }
+.remove-place { color: #a04837; border-color: #cda79b; }

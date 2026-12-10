@@ -1,7 +1,8 @@
 <view class="screen">
-  <button class="secondary" bindtap="search">搜索地点</button>
+  <button bindtap="search" loading="{{searching}}" disabled="{{searching}}">按地名搜索</button>
   <view class="error" wx:if="{{error}}">{{error}}</view>
-  <view class="muted">{{point?'已选中位置，可再点地图调整':'也可以直接点地图选位置'}}</view>
+  <button wx:if="{{canOpenSettings}}" class="secondary small" bindtap="openLocationSettings">开启位置权限</button>
+  <view class="muted">{{point?'已落针，可点其他位置调整':'手动选点时，拖到附近后点一下地图落针'}}</view>
   <map id="picker-map" style="display:block;width:100%;height:39vh;margin:12rpx 0 20rpx;border-radius:24rpx;overflow:hidden" latitude="{{latitude}}" longitude="{{longitude}}" markers="{{markers}}" scale="14" bindtap="mark"/>
   <input class="field" value="{{name}}" maxlength="80" bindinput="name" placeholder="地点名称" confirm-type="done" bindconfirm="confirm"/>
   <button disabled="{{!point || !hasName}}" bindtap="confirm">确认地点</button>

@@ -123,16 +123,25 @@ modules.locations = (() => {
     demand(/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0,10)===day,'日期无效')
     return day
   }
-  async function place(c,input) {
+  async function place(c,input,{showOnMap=false}={}) {
     if(input==null)return null
-    if(input.id)return (await record(c,input.id,['place'])).id
-    const {latitude,longitude}=input
-    demand(Number.isFinite(latitude) && Math.abs(latitude)<=90 && Number.isFinite(longitude) && Math.abs(longitude)<=180,'地点坐标无效')
-    const name=str(input.name,80,true)
-    const id='p_'+c.room.id+'_'+Math.round(latitude*1e5)+'_'+Math.round(longitude*1e5)
-    const prior=await c.tx.get('row_'+id)
-    if(!prior)await c.tx.put('row_'+id,{id,scope:c.room.id,author:c.user,created:c.now,kind:'place',name,latitude,longitude})
-    return id
+    let location
+    if(input.id)location=await record(c,input.id,['place'])
+    else {
+      const {latitude,longitude}=input
+      demand(Number.isFinite(latitude) && Math.abs(latitude)<=90 && Number.isFinite(longitude) && Math.abs(longitude)<=180,'地点坐标无效')
+      const name=str(input.name,80,true)
+      const id='p_'+c.room.id+'_'+Math.round(latitude*1e5)+'_'+Math.round(longitude*1e5)
+      location=await c.tx.get('row_'+id)
+      if(!location){
+        await c.tx.put('row_'+id,{id,scope:c.room.id,author:c.user,created:c.now,kind:'place',name,latitude,longitude})
+        return id
+      }
+    }
+    if(showOnMap && location.hiddenFromMap){
+      await c.tx.put('row_'+location.id,{...location,hiddenFromMap:false})
+    }
+    return location.id
   }
   returnValue={date,place}
   return returnValue
@@ -190,10 +199,17 @@ modules.memories = (() => {
   }
   returnValue={
     savePlace:mutation('savePlace',async c=>{
-      const id=await place(c,c.p.place);demand(id,'请选择地点');return {id}
+      const id=await place(c,c.p.place,{showOnMap:true})
+      demand(id,'请选择地点')
+      return {id}
+    }),
+    hidePlace:mutation('hidePlace',async c=>{
+      const location=await record(c,c.p.id,['place'])
+      if(!location.hiddenFromMap)await c.tx.put('row_'+location.id,{...location,hiddenFromMap:true})
+      return {id:location.id}
     }),
     visit:mutation('visit',async c=>{
-      const id=await place(c,c.p.place);demand(id,'请选择地点')
+      const id=await place(c,c.p.place,{showOnMap:true});demand(id,'请选择地点')
       const location=await record(c,id,['place'])
       return memory(c,id,location.name,'')
     }),
