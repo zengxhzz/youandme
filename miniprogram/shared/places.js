@@ -9,9 +9,13 @@ function placeMarker(id,{latitude,longitude},visited=false){
   }
 }
 
-function selectPlace(view={},savedPlaces=[]) {
-  const query=Number.isFinite(view.latitude) && Number.isFinite(view.longitude)?
-    '?lat='+view.latitude+'&lng='+view.longitude:''
+function selectPlace(view={},savedPlaces=[],{footprintActions=false}={}) {
+  const params=[]
+  if(Number.isFinite(view.latitude) && Number.isFinite(view.longitude)){
+    params.push('lat='+view.latitude,'lng='+view.longitude)
+  }
+  if(footprintActions)params.push('source=footprints')
+  const query=params.length?'?'+params.join('&'):''
   return new Promise((resolve,reject)=>wx.navigateTo({
     url:'/pages/place/index'+query,
     events:{choose:resolve,dismiss:()=>reject({errMsg:'placePicker:fail cancel'})},

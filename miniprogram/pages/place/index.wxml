@@ -19,5 +19,9 @@
   <input class="field place-name-input" value="{{name}}" maxlength="80" bindinput="name"
     placeholder="{{resolving?'正在识别地点…':'输入或修改名称'}}" confirm-type="done" bindconfirm="confirm"/>
   <view wx:if="{{nameHint}}" class="muted picker-hint">{{nameHint}}</view>
-  <button disabled="{{!point || !hasName}}" bindtap="confirm">确认地点</button>
+  <view wx:if="{{footprintActions}}" class="row picker-actions">
+    <button class="secondary" data-intent="want" disabled="{{!point || !hasName}}" bindtap="confirm">添加想去</button>
+    <button data-intent="visit" disabled="{{!point || !hasName}}" bindtap="confirm">记录去过</button>
+  </view>
+  <button wx:else disabled="{{!point || !hasName}}" bindtap="confirm">确认地点</button>
 </view>

@@ -17,10 +17,10 @@ test('the overview fits local pins on a narrow screen and centers on the latest 
 })
 
 test('the map recovers from cached and dragged-off views and keeps selection and labels tied to places',async()=>{
-  let definition,stored,actionMenu,route
+  let definition,stored,route
   global.Page=page=>{definition=page}
   global.wx={getStorageSync:()=>remote,setStorageSync:(key,view)=>{stored={key,view}},
-    pageScrollTo(){},showActionSheet(config){actionMenu=config},navigateTo({url}){route=url}}
+    pageScrollTo(){},navigateTo({url}){route=url}}
   require('../miniprogram/pages/map/index')
   const page={...definition,visible:true,data:{...definition.data},setData(update){Object.assign(this.data,update)}}
   page.onLoad({})
@@ -29,6 +29,7 @@ test('the map recovers from cached and dragged-off views and keeps selection and
   const rows=[river,shop,visit]
   require('../miniprogram/shared/api').call=async action=>action==='session'?scope:{rows}
   assert.equal(await page.refresh(true),'changed')
+  assert.equal(page.data.listOpen,true)
   assert.equal(page.data.returnToPlaces,false)
   assert.equal(page.data.current.name,river.name)
   assert.equal(page.data.current.cover,'example-photo')
@@ -59,10 +60,7 @@ test('the map recovers from cached and dragged-off views and keeps selection and
   assert.equal(page.data.markers.length,1)
   page.open()
   assert.equal(route,'/pages/memory/index?place=shop')
-  let intent
-  page.add=value=>{intent=value}
-  page.addMenu()
-  assert.deepEqual(actionMenu.itemList,['添加想去','记录去过'])
-  actionMenu.success({tapIndex:1})
-  assert.equal(intent,'visit')
+  page.toggleList()
+  page.filter({currentTarget:{dataset:{filter:'all'}}})
+  assert.equal(page.data.listOpen,false)
 })

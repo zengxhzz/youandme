@@ -55,7 +55,7 @@ function placeDetail(id,record=false){
 }
 
 Page(screen({
-  data:{...DEFAULT_VIEW,filter:'all',places:[],markers:[],current:null,returnToPlaces:false,listOpen:false},
+  data:{...DEFAULT_VIEW,filter:'all',places:[],markers:[],current:null,returnToPlaces:false,listOpen:true},
   load(){
     this.mapSize=mapSize(wx.getWindowInfo?.())
     this.viewport=DEFAULT_VIEW
@@ -82,7 +82,7 @@ Page(screen({
     }
     this.saveViewport(view)
     const id=requested?.id || (firstVisit?null:this.data.current?.id)
-    return {filter,...view,...mapContents(places,view,this.mapSize,id)}
+    return {filter,listOpen:firstVisit || this.data.listOpen,...view,...mapContents(places,view,this.mapSize,id)}
   },
   methods:{
     saveViewport(view){
@@ -98,7 +98,7 @@ Page(screen({
       const view=places.length && !places.some(place=>inView(place,this.viewport,this.mapSize))?
         overview(places,this.mapSize):this.viewport
       this.saveViewport(view)
-      this.setData({filter,listOpen:false,...view,...mapContents(places,view,this.mapSize)})
+      this.setData({filter,...view,...mapContents(places,view,this.mapSize)})
     },
     pickMarker(e){
       const markerId=e.detail?.markerId ?? e.markerId
@@ -113,7 +113,7 @@ Page(screen({
       if(!place)return
       const view=placeView(place)
       this.saveViewport(view)
-      this.setData({listOpen:false,...view,...mapContents(this.data.places,view,this.mapSize,place.id)})
+      this.setData({...view,...mapContents(this.data.places,view,this.mapSize,place.id)})
       wx.pageScrollTo({scrollTop:0,duration:180})
     },
     open(){
@@ -150,28 +150,25 @@ Page(screen({
         if(listOpen)wx.pageScrollTo({selector:'#place-list',duration:180})
       })
     },
-    addMenu(){
+    add(){
       if(this.data.busy || !this.data.session)return
-      wx.showActionSheet({itemList:['添加想去','记录去过'],success:({tapIndex})=>{
-        if(tapIndex===0 || tapIndex===1)this.add(tapIndex===1?'visit':'want')
-      }})
-    },
-    add(intent){
       return this.act(async()=>{
-        let place
-        try {place=await selectPlace(this.viewport,
-          this.data.rows.filter(row=>row.kind==='place' && !row.hiddenFromMap))}
+        let choice
+        try {choice=await selectPlace(this.viewport,
+          this.data.rows.filter(row=>row.kind==='place' && !row.hiddenFromMap),{footprintActions:true})}
         catch(error){
           if(/cancel/.test(error.errMsg || ''))return
           throw error
         }
+        const {intent,...place}=choice
         if(intent==='visit'){
           wx.navigateTo({url:placeDetail('',true),success:({eventChannel})=>eventChannel.emit('place',place)})
           return
         }
+        if(intent!=='want')return
         const {id}=await api.call('savePlace',{place,request:api.token()})
         this.newPlaceId=id
-        this.setData({filter:'all',listOpen:false})
+        this.setData({filter:'all'})
         wx.showToast({title:'已保存地点',icon:'success'})
       })
     }

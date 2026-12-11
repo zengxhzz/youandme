@@ -16,7 +16,7 @@ Page({
   data:{
     latitude:30.58,longitude:114.30,scale:14,point:null,markers:[],
     query:'',results:[],searching:false,searchHint:'',
-    name:'',hasName:false,resolving:false,nameHint:''
+    name:'',hasName:false,resolving:false,nameHint:'',footprintActions:false
   },
   onLoad(q){
     this.channel=this.getOpenerEventChannel()
@@ -25,7 +25,7 @@ Page({
     this.pointVersion=0
     this.channel.on('savedPlaces',places=>{this.savedPlaces=places})
     const view={latitude:Number(q.lat),longitude:Number(q.lng)}
-    if(validPoint(view))this.setData(view)
+    this.setData({footprintActions:q.source==='footprints',...(validPoint(view)?view:{})})
   },
   onUnload(){
     this.closed=true
@@ -111,11 +111,13 @@ Page({
       nameHint:resolved?'':nameHint
     })
   },
-  confirm(){
+  confirm(e){
     const name=this.data.name.trim()
     if(this.chosen || !name || !this.data.point)return
+    const intent=this.data.footprintActions?e?.currentTarget?.dataset?.intent:null
+    if(this.data.footprintActions && intent!=='want' && intent!=='visit')return
     this.chosen=true
-    this.channel.emit('choose',{name,...this.data.point})
+    this.channel.emit('choose',{name,...this.data.point,...(intent?{intent}:{})})
     wx.navigateBack()
   }
 })
