@@ -74,6 +74,19 @@ test('search picks and centers the existing map without saving until the user co
   assert.equal(backs(),1)
 })
 
+test('a wish opens saved places on the same map and selecting one needs no lookup',()=>{
+  const saved=[{id:'river',name:'江边步道',...point}]
+  const {page,result,backs}=picker(()=>assert.fail('An existing place needs no network'),saved,{saved:'1'})
+  assert.deepEqual(page.data.results,saved)
+  page.pickResult({currentTarget:{dataset:{index:0}}})
+  assert.equal(page.data.latitude,point.latitude)
+  assert.deepEqual(page.data.point,point)
+  assert.equal(page.data.name,saved[0].name)
+  assert.equal(backs(),0)
+  page.confirm()
+  assert.deepEqual(result(),['choose',{name:saved[0].name,...point}])
+})
+
 test('a reverse lookup keeps the tapped coordinates and cannot overwrite a newer pin or typed alias',async()=>{
   const responses=[]
   const {page}=picker((action,data)=>{

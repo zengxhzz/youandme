@@ -1,0 +1,20 @@
+<template name="editor-icon">
+  <view class="editor-icon editor-icon--{{kind}}" aria-hidden="true">
+    <view wx:if="{{kind==='calendar'}}" class="editor-calendar-rings"/>
+  </view>
+</template>
+
+<template name="editor-photos">
+  <view class="editor-group">
+    <view class="editor-label">照片</view>
+    <view class="editor-photos">
+      <view wx:for="{{paths}}" wx:key="*this" class="editor-photo">
+        <image class="editor-photo-image" src="{{item}}" mode="aspectFill"/>
+        <button wx:if="{{removable}}" class="editor-photo-remove" data-i="{{index}}" bindtap="remove"
+          disabled="{{locked}}" aria-label="移除照片">×</button>
+      </view>
+      <button wx:if="{{paths.length<4}}" class="editor-photo-add" bindtap="add"
+        disabled="{{locked}}" aria-label="添加照片">＋</button>
+    </view>
+  </view>
+</template>

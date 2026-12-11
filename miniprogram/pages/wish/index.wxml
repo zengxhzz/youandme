@@ -1,8 +1,82 @@
-<import src="/shared/banner.wxml"/><view class="screen"><template is="banner" data="{{names}}"/>
-<view wx:if="{{!id}}"><view class="heading">创建心愿</view><view class="seg"><button data-mode="note" bindtap="mode" class="{{mode==='note'?'chosen':''}}">记一件事</button><button data-mode="choice" bindtap="mode" class="{{mode==='choice'?'chosen':''}}">二选一</button></view><input class="field" placeholder="{{mode==='choice'?'周末去哪儿？':'一起做什么？'}}" maxlength="80" data-field="title" bindinput="field" value="{{title}}"/><view wx:if="{{mode==='choice'}}"><input class="field" placeholder="A　选项一" maxlength="40" data-field="a" bindinput="field" value="{{a}}"/><input class="field" placeholder="B　选项二" maxlength="40" data-field="b" bindinput="field" value="{{b}}"/></view></view>
-<view wx:elif="{{wish}}"><view class="heading">{{wish.title}}</view><view wx:if="{{wish.mode==='choice'}}"><button wx:for="{{wish.options}}" wx:key="*this" class="{{index===myVote?'':'secondary'}}" data-choice="{{index}}" bindtap="vote" disabled="{{busy || wish.status!=='want'}}">{{index===0?'A':'B'}}　{{item}}</button><view wx:for="{{votes}}" wx:key="id" class="muted">{{item.name}} · {{item.choice==null?'待选择':wish.options[item.choice]}}</view><view wx:if="{{!agree}}" class="card">等两个人选好，再商量约定。</view></view>
-<view class="card" wx:if="{{wish.date || placeName}}">{{wish.date}}　{{placeName}}</view>
-<button wx:if="{{!editing && wish.status!=='done'}}" bindtap="edit" disabled="{{!agree || busy}}">{{wish.status==='planned'?'修改约定':'约好计划'}}</button></view>
-<view wx:if="{{!id || editing}}"><picker wx:if="{{savedPlaces.length}}" mode="selector" range="{{savedPlaces}}" range-key="name" bindchange="saved"><view class="field">从足迹选择已有地点　›</view></picker><view class="row"><picker class="grow" mode="date" value="{{date}}" data-field="date" bindchange="field"><view class="field">{{date || '选日期（可选）'}}</view></picker><button wx:if="{{date}}" class="secondary small" bindtap="clearDate">清除</button></view><view class="row"><button class="grow secondary" bindtap="pick">{{place.name || '选地点（可选）'}}</button><button wx:if="{{place}}" class="secondary small" bindtap="clearPlace">清除</button></view><button wx:if="{{!id}}" bindtap="create" loading="{{busy}}" disabled="{{busy || !session}}">{{mode==='choice'?'发给对方选':'保存心愿'}}</button><block wx:else><button bindtap="plan" disabled="{{busy}}">保存约定</button><button class="secondary" bindtap="cancel">取消修改</button></block></view>
-<button wx:if="{{wish && !editing && (wish.mode==='note' || wish.status!=='want')}}" class="secondary" bindtap="memory">{{wish.status==='done'?'查看这段回忆':'标记做过 · 写回忆'}}</button>
-<view wx:if="{{missing}}" class="card">未找到这条心愿</view><view class="error" bindtap="retry">{{error}}</view></view>
+<import src="/shared/banner.wxml"/>
+<import src="/shared/editor.wxml"/>
+<wxs src="../../shared/editor-date.wxs" module="dates"/>
+<view wx:if="{{!id || editing}}" class="editor-page">
+  <view class="editor-body">
+    <block wx:if="{{!id}}">
+      <view class="editor-switch" aria-label="心愿类型">
+        <button class="editor-switch-button {{mode==='note'?'editor-switch-active':''}}" data-mode="note"
+          bindtap="mode" disabled="{{busy}}" aria-pressed="{{mode==='note'}}">记一件事</button>
+        <button class="editor-switch-button {{mode==='choice'?'editor-switch-active':''}}" data-mode="choice"
+          bindtap="mode" disabled="{{busy}}" aria-pressed="{{mode==='choice'}}">二选一</button>
+      </view>
+      <view class="editor-group">
+        <view class="editor-label">心愿名称</view>
+        <input class="editor-field" placeholder-class="editor-placeholder"
+          placeholder="{{mode==='choice'?'周末去哪儿？':'想一起做什么？'}}" maxlength="80"
+          data-field="title" bindinput="field" value="{{title}}" disabled="{{busy}}"/>
+        <view wx:if="{{mode==='choice'}}" class="editor-options">
+          <view class="editor-option"><text class="editor-option-letter">A</text>
+            <input class="editor-option-input" placeholder="选项一" placeholder-class="editor-placeholder"
+              maxlength="40" data-field="a" bindinput="field" value="{{a}}" disabled="{{busy}}"/>
+          </view>
+          <view class="editor-option"><text class="editor-option-letter">B</text>
+            <input class="editor-option-input" placeholder="选项二" placeholder-class="editor-placeholder"
+              maxlength="40" data-field="b" bindinput="field" value="{{b}}" disabled="{{busy}}"/>
+          </view>
+        </view>
+      </view>
+    </block>
+    <view wx:else class="editor-context">
+      <text class="editor-context-title">{{wish.title}}</text>
+      <button class="editor-text-button" bindtap="cancel" disabled="{{busy}}">取消修改</button>
+    </view>
+
+    <view class="editor-settings">
+      <view class="editor-setting">
+        <picker mode="date" value="{{date || today}}" data-field="date" bindchange="field" disabled="{{busy}}">
+          <view class="editor-row">
+            <template is="editor-icon" data="{{kind:'calendar'}}"/>
+            <text class="editor-row-label">日期</text>
+            <text class="editor-row-value {{date?'':'is-empty'}}">{{dates.label(date) || '选填'}}</text>
+            <view class="editor-chevron" aria-hidden="true"/>
+          </view>
+        </picker>
+        <button wx:if="{{date}}" class="editor-text-button" bindtap="clearDate" aria-label="清除日期" disabled="{{busy}}">清除</button>
+      </view>
+      <view class="editor-setting">
+        <button class="editor-row" bindtap="pick" disabled="{{busy}}">
+          <template is="editor-icon" data="{{kind:'pin'}}"/>
+          <text class="editor-row-label">地点</text>
+          <text class="editor-row-value {{place?'':'is-empty'}}">{{place.name || '选填'}}</text>
+          <view class="editor-chevron" aria-hidden="true"/>
+        </button>
+        <button wx:if="{{place}}" class="editor-text-button" bindtap="clearPlace" aria-label="清除地点" disabled="{{busy}}">清除</button>
+      </view>
+    </view>
+    <view class="error" wx:if="{{error}}" aria-live="polite">{{error}}</view>
+  </view>
+  <view class="editor-actions">
+    <button wx:if="{{!id}}" class="editor-primary" bindtap="create" loading="{{busy}}" disabled="{{busy || !session}}">
+      {{mode==='choice'?'发给对方选':'保存心愿'}}</button>
+    <button wx:else class="editor-primary" bindtap="plan" loading="{{busy}}" disabled="{{busy || !session}}">保存约定</button>
+  </view>
+</view>
+<view wx:else class="screen">
+  <template is="banner" data="{{names}}"/>
+  <block wx:if="{{wish}}">
+    <view class="heading">{{wish.title}}</view>
+    <view wx:if="{{wish.mode==='choice'}}">
+      <button wx:for="{{wish.options}}" wx:key="*this" class="{{index===myVote?'':'secondary'}}"
+        data-choice="{{index}}" bindtap="vote" disabled="{{busy || wish.status!=='want'}}">{{index===0?'A':'B'}}　{{item}}</button>
+      <view wx:for="{{votes}}" wx:key="id" class="muted">{{item.name}} · {{item.choice==null?'待选择':wish.options[item.choice]}}</view>
+      <view wx:if="{{!agree}}" class="card">等两个人选好，再商量约定。</view>
+    </view>
+    <view class="card" wx:if="{{wish.date || placeName}}">{{wish.date}}　{{placeName}}</view>
+    <button wx:if="{{wish.status!=='done'}}" bindtap="edit" disabled="{{!agree || busy}}">{{wish.status==='planned'?'修改约定':'约好计划'}}</button>
+    <button wx:if="{{wish.mode==='note' || wish.status!=='want'}}" class="secondary" bindtap="memory">
+      {{wish.status==='done'?'查看这段回忆':'标记做过 · 写回忆'}}</button>
+  </block>
+  <view wx:if="{{missing}}" class="card">未找到这条心愿</view>
+  <view class="error" bindtap="retry">{{error}}</view>
+</view>
