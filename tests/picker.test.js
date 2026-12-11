@@ -1,11 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict')
 function picker(call,saved=[]){
-  let def,sent,back=0,moved
+  let def,sent,back=0
   require('../miniprogram/shared/api').call=call
   global.Page=p=>{def=p}
   global.wx={
     navigateBack(){back++},
-    createMapContext(){return {moveToLocation(location){moved=location}}}
+    createMapContext(){assert.fail('Selecting a search result must not call a location API')}
   }
   const path=require.resolve('../miniprogram/pages/place/index')
   delete require.cache[path]
@@ -15,7 +15,7 @@ function picker(call,saved=[]){
       if(name==='savedPlaces')load(saved)
     }}}}
   page.onLoad({})
-  return {page,result:()=>sent,backs:()=>back,center:()=>moved}
+  return {page,result:()=>sent,backs:()=>back}
 }
 const input=value=>({detail:{value}})
 const point={latitude:30.59,longitude:114.31}
@@ -33,7 +33,7 @@ test('tapping a map label autofills an editable name with no request or navigati
 
 test('search picks and centers the existing map without saving until the user confirms',async()=>{
   const location={id:'landmark',name:'乐山大佛',address:'四川省乐山市',latitude:29.55,longitude:103.77}
-  const {page,result,backs,center}=picker(async(action,data)=>{
+  const {page,result,backs}=picker(async(action,data)=>{
     assert.equal(action,'mapSearch')
     assert.deepEqual(data,{keyword:'乐山'})
     return {available:true,results:[location]}
@@ -41,10 +41,21 @@ test('search picks and centers the existing map without saving until the user co
   page.queryInput(input('乐山'))
   await page.search()
   assert.deepEqual(page.data.results,[location])
-  page.pickResult({currentTarget:{dataset:{index:0}}})
+  const firstResult={currentTarget:{dataset:{index:0}}}
+  page.pickResult(firstResult)
   assert.equal(page.data.name,'乐山大佛')
   assert.deepEqual(page.data.markers.map(({latitude,longitude})=>({latitude,longitude})),[{latitude:29.55,longitude:103.77}])
-  assert.deepEqual(center(),{latitude:29.55,longitude:103.77})
+  assert.equal(page.data.latitude,location.latitude)
+  assert.equal(page.data.longitude,location.longitude)
+  page.regionChanged({type:'end',causedBy:'drag',detail:{centerLocation:point,scale:15}})
+  assert.equal(page.data.latitude,point.latitude)
+  assert.equal(page.data.longitude,point.longitude)
+  assert.deepEqual(page.data.point,{latitude:location.latitude,longitude:location.longitude})
+  await page.search()
+  page.pickResult(firstResult)
+  assert.equal(page.data.latitude,location.latitude)
+  assert.equal(page.data.longitude,location.longitude)
+  assert.equal(page.data.scale,16)
   assert.equal(backs(),0)
   assert.equal(result(),undefined)
   page.name(input('乐山之行'));page.confirm()

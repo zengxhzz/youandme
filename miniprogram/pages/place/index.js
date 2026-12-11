@@ -61,6 +61,15 @@ Page({
     if(!place)return
     this.setPoint(place,place.name,true)
   },
+  regionChanged({type,causedBy,detail}){
+    const cause=causedBy || detail?.causedBy
+    if((type!=='end' && detail?.type!=='end') || (cause!=='drag' && cause!=='scale'))return
+    const point=detail?.centerLocation
+    if(!point || !validPoint(point))return
+    const {latitude,longitude}=point
+    const scale=Number.isFinite(detail.scale)?detail.scale:this.data.scale
+    this.setData({latitude,longitude,scale})
+  },
   setPoint({latitude,longitude},name,center=false){
     this.nameEdited=false
     this.searchVersion++
@@ -70,8 +79,6 @@ Page({
     this.setData({
       ...position,point,markers:[{id:1,...point,width:26,height:32,iconPath:'/assets/wanted.png'}],
       name,hasName:!!name,nameHint:'',resolving:!name,results:[],searching:false,searchHint:''
-    },()=>{
-      if(center && version===this.pointVersion)wx.createMapContext('picker-map',this).moveToLocation(point)
     })
     return version
   },
