@@ -3,8 +3,10 @@ const {screen}=require('../../shared/screen')
 const {footprints}=require('../../shared/history')
 const {placeMarker,selectPlace}=require('../../shared/places')
 const {DEFAULT_VIEW,mapSize,validView,placeView,overview,pixelOffset,inView,nameInView}=require('../../shared/map-viewport')
-const COMPACT_AT=40
-const EXPAND_AT=8
+const MIN_SCROLL_ROOM=40
+const RESIZE_DISTANCE=84
+const RESIZE_START=8
+const FRAME_MS=16
 
 function activity(place){return place.visits.reduce((latest,visit)=>Math.max(latest,visit.created),place.created)}
 
@@ -58,16 +60,23 @@ function placeDetail(id,record=false){
 
 Page(screen({
   data:{...DEFAULT_VIEW,filter:'all',places:[],markers:[],current:null,returnToPlaces:false,listOpen:true,
-    mapCompact:false,mapFrame:{revision:0,height:mapSize().height},listRefreshing:false},
+    mapFrame:{revision:0,height:Math.round(mapSize().height)},listRefreshing:false},
   load(){
-    this.fullMapSize=mapSize(wx.getWindowInfo?.())
+    const size=mapSize(wx.getWindowInfo?.())
+    this.fullMapSize={...size,height:Math.round(size.height)}
     this.smallMapSize={...this.fullMapSize,height:Math.round(this.fullMapSize.height*0.8)}
     this.mapSize=this.fullMapSize
+    this.mapTargetHeight=this.fullMapSize.height
     this.viewport=DEFAULT_VIEW
     this.setData({mapFrame:{revision:0,height:this.mapSize.height}})
   },
   show(){
+    this.resizeMap(this.mapTargetHeight)
     if(this.data.returnToPlaces)this.recenter()
+  },
+  hide(){
+    clearTimeout(this.mapResizeTimer)
+    this.mapResizeTimer=null
   },
   derive(s,rows){
     const key='map.view.'+s.room+'.'+s.me
@@ -97,22 +106,40 @@ Page(screen({
       }).exec()
     },
     scrollPlaces({detail:{scrollTop,scrollHeight}}){
-      if(this.data.mapCompact){
-        if(scrollTop<=EXPAND_AT)this.setMapCompact(false)
+      if(!this.expandedListHeight)return
+      const fullHeight=this.fullMapSize.height
+      const travel=fullHeight-this.smallMapSize.height
+      // A short list should fit without the map shrinking or the scroll position jumping.
+      const room=scrollHeight-this.expandedListHeight-travel
+      if(!this.data.listOpen || room<MIN_SCROLL_ROOM){this.resizeMap(fullHeight);return}
+      const distance=Math.min(RESIZE_DISTANCE,room-RESIZE_START)
+      const progress=Math.max(0,Math.min(1,(scrollTop-RESIZE_START)/distance))
+      this.resizeMap(fullHeight-Math.round(travel*progress))
+    },
+    resizeMap(height){
+      this.mapTargetHeight=height
+      if(!this.mapResizeTimer && (this.mapIsResizing || height!==this.data.mapFrame.height)){
+        this.mapResizeTimer=setTimeout(()=>this.stepMapResize(),FRAME_MS)
+      }
+    },
+    stepMapResize(){
+      this.mapResizeTimer=null
+      const frame=this.data.mapFrame
+      const delta=this.mapTargetHeight-frame.height
+      if(!delta && !this.mapIsResizing)return
+      // Resize the native viewport in pixels. Ease fast scrolls without scaling its rendered image.
+      const height=frame.height+Math.sign(delta)*Math.ceil(Math.abs(delta)*0.22)
+      this.mapSize={...this.fullMapSize,height}
+      this.mapIsResizing=height!==this.mapTargetHeight
+      if(this.mapIsResizing){
+        this.setData({mapFrame:{...frame,height}})
+        this.resizeMap(this.mapTargetHeight)
         return
       }
-      if(!this.data.listOpen || scrollTop<COMPACT_AT || !this.expandedListHeight)return
-      const gainedHeight=this.fullMapSize.height-this.smallMapSize.height
-      // Leave enough content to keep scrolling after the map gives the list extra room.
-      if(scrollHeight-this.expandedListHeight-gainedHeight>=COMPACT_AT)this.setMapCompact(true)
-    },
-    setMapCompact(mapCompact){
-      if(this.data.mapCompact===mapCompact)return
-      this.mapSize=mapCompact?this.smallMapSize:this.fullMapSize
-      // Create the native map at its final size. Changing the surrounding height can stretch its old surface.
-      const mapFrame={revision:this.data.mapFrame.revision+1,height:this.mapSize.height}
+      // Recreate the map once at rest so clients that lag on native resize redraw at the final size.
+      const mapFrame={revision:frame.revision+1,height}
       this.cameraVersion=(this.cameraVersion || 0)+1
-      this.setData({mapCompact,mapFrame,...this.viewport,
+      this.setData({mapFrame,...this.viewport,
         ...mapContents(this.data.places,this.viewport,this.mapSize,this.data.current?.id)})
     },
     async refreshPlaces(){
@@ -130,7 +157,7 @@ Page(screen({
       const filter=e.currentTarget.dataset.filter
       if(filter===this.data.filter)return
       const places=filteredPlaces(this.data.rows,filter)
-      if(!places.length)this.setMapCompact(false)
+      if(!places.length)this.resizeMap(this.fullMapSize.height)
       const view=places.length && !places.some(place=>inView(place,this.viewport,this.mapSize))?
         overview(places,this.mapSize):this.viewport
       this.saveViewport(view)
@@ -185,7 +212,7 @@ Page(screen({
     toggleList(){
       const listOpen=!this.data.listOpen
       this.setData({listOpen})
-      if(!listOpen)this.setMapCompact(false)
+      if(!listOpen)this.resizeMap(this.fullMapSize.height)
     },
     add(){
       if(this.data.busy || !this.data.session)return
