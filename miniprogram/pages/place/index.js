@@ -14,7 +14,7 @@ function distance(a,b){
 
 Page({
   data:{
-    latitude:30.58,longitude:114.30,scale:14,point:null,markers:[],
+    latitude:30.58,longitude:114.30,scale:14,mapRevision:0,point:null,markers:[],
     query:'',results:[],searching:false,searchHint:'',
     name:'',hasName:false,resolving:false,nameHint:'',footprintActions:false
   },
@@ -68,21 +68,12 @@ Page({
     if(!place)return
     this.setPoint(place,place.name,true)
   },
-  regionChanged({type,causedBy,detail}){
-    const cause=causedBy || detail?.causedBy
-    if((type!=='end' && detail?.type!=='end') || (cause!=='drag' && cause!=='scale'))return
-    const point=detail?.centerLocation
-    if(!point || !validPoint(point))return
-    const {latitude,longitude}=point
-    const scale=Number.isFinite(detail.scale)?detail.scale:this.data.scale
-    this.setData({latitude,longitude,scale})
-  },
   setPoint({latitude,longitude},name,center=false){
     this.nameEdited=false
     this.searchVersion++
     const version=++this.pointVersion
     const point={latitude,longitude}
-    const position=center?{...point,scale:16}:{}
+    const position=center?{...point,scale:16,mapRevision:this.data.mapRevision+1}:{}
     this.setData({
       ...position,point,markers:[placeMarker(1,point)],
       name,hasName:!!name,nameHint:'',resolving:!name,results:[],searching:false,searchHint:''

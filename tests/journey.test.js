@@ -119,8 +119,8 @@ test('map routes known places straight to recording and saves a new place only w
   assert.deepEqual(map.data.markers.map(marker=>marker.iconPath),['/assets/atlas-wanted.png'])
   route=''
   map.selectPlace({currentTarget:{dataset:{id:existing.id}}})
-  assert.equal(map.data.latitude,30.51)
-  assert.equal(map.data.longitude,114.30)
+  assert.equal(map.data.camera.latitude,30.51)
+  assert.equal(map.data.camera.longitude,114.30)
   assert.equal(route,'')
   assert.equal(map.data.listOpen,true)
   map.open()

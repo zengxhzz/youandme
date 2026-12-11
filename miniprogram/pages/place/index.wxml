@@ -11,9 +11,9 @@
     </button>
   </scroll-view>
   <view class="muted picker-hint" wx:if="{{searchHint}}">{{searchHint}}</view>
-  <map id="picker-map" class="picker-map" latitude="{{latitude}}" longitude="{{longitude}}"
-    scale="{{scale}}" markers="{{markers}}" enable-poi="{{true}}" bindtap="mark" bindpoitap="mark"
-    bindregionchange="regionChanged"/>
+  <map wx:for="{{[mapRevision]}}" wx:for-item="revision" wx:key="*this"
+    id="picker-map-{{revision}}" class="picker-map" latitude="{{latitude}}" longitude="{{longitude}}"
+    scale="{{scale}}" markers="{{markers}}" enable-poi="{{true}}" bindtap="mark" bindpoitap="mark"/>
   <view class="muted picker-hint">{{point?'可以点地图换位置，或修改地点名称':'点地图上的地标或任意位置落针'}}</view>
   <view class="picker-label">地点名称</view>
   <input class="field place-name-input" value="{{name}}" maxlength="80" bindinput="name"

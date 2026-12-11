@@ -17,10 +17,14 @@ test('the overview fits local pins on a narrow screen and centers on the latest 
 })
 
 test('the map recovers from cached and dragged-off views and keeps selection and labels tied to places',async t=>{
-  let definition,stored,route
+  let definition,stored,route,readScale
   global.Page=page=>{definition=page}
   global.wx={getStorageSync:()=>remote,setStorageSync:(key,view)=>{stored={key,view}},
-    navigateTo({url}){route=url},createSelectorQuery(){return {
+    navigateTo({url}){route=url},createMapContext(id){
+      assert.equal(id,'atlas-'+page.data.mapFrame.revision)
+      return {getCenterLocation({success}){success(remote)},getScale({success}){readScale=success},
+        moveToLocation({latitude,longitude,success}){assert.ok(Number.isFinite(latitude+longitude));success()}}
+    },createSelectorQuery(){return {
       in(){return this},select(id){assert.equal(id,'#atlas-content');return this},
       boundingClientRect(callback){callback({height:230});return this},exec(){}
     }}}
@@ -42,12 +46,34 @@ test('the map recovers from cached and dragged-off views and keeps selection and
   assert.equal(page.data.current.id,shop.id)
   assert.equal(route,undefined)
 
+  const camera=page.data.camera,pinchFrame=page.data.mapFrame
+  const zoomed={latitude:river.latitude,longitude:river.longitude,scale:15.375}
+  page.region({type:'end',causedBy:'scale',detail:{centerLocation:zoomed,scale:zoomed.scale}})
+  assert.deepEqual(page.viewport,zoomed)
+  assert.deepEqual(stored,{key:'map.view.pair.member',view:zoomed})
+  assert.equal(page.data.camera,camera)
+  assert.equal(page.data.mapFrame,pinchFrame)
+  assert.equal(await page.refresh(true),'changed')
+  assert.equal(page.data.camera,camera)
+  assert.equal(page.data.mapFrame,pinchFrame)
+
+  page.region({type:'end',causedBy:'scale'})
+  readScale({scale:13.625})
+  assert.deepEqual(page.viewport,{...remote,scale:13.625})
+  assert.equal(page.data.camera,camera)
+  assert.equal(page.data.mapFrame,pinchFrame)
+  page.region({type:'end',causedBy:'scale'})
+  page.region({type:'begin',causedBy:'gesture'})
+  readScale({scale:12.5})
+  assert.equal(page.viewport.scale,13.625)
+
   const edge={latitude:river.latitude-.0044,longitude:river.longitude,scale:15}
   assert.ok(inView(river,edge,page.mapSize) && !nameInView(river,edge,page.mapSize))
   page.region({type:'end',causedBy:'drag',detail:{centerLocation:edge,scale:edge.scale}})
   page.pickMarker({detail:{markerId:1}})
   assert.equal(page.data.current.id,river.id)
   assert.deepEqual(page.viewport,{latitude:river.latitude,longitude:river.longitude,scale:edge.scale})
+  assert.equal(page.data.camera,camera)
 
   page.region({type:'end',causedBy:'drag',detail:{centerLocation:remote,scale:remote.scale}})
   assert.equal(page.data.returnToPlaces,true)
@@ -85,7 +111,7 @@ test('the map recovers from cached and dragged-off views and keeps selection and
   settle()
   assert.equal(page.data.mapFrame.height,compactHeight)
   assert.equal(page.data.mapFrame.revision,fullFrame.revision+2)
-  assert.equal(page.data.scale,view.scale)
+  assert.equal(page.data.camera.scale,view.scale)
   assert.equal(page.viewport,view)
   page.region({type:'end',causedBy:'drag',currentTarget:{dataset:{mapRevision:fullFrame.revision}},
     detail:{centerLocation:remote,scale:remote.scale}})

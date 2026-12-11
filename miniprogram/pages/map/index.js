@@ -59,7 +59,7 @@ function placeDetail(id,record=false){
 }
 
 Page(screen({
-  data:{...DEFAULT_VIEW,filter:'all',places:[],markers:[],current:null,returnToPlaces:false,listOpen:true,
+  data:{camera:DEFAULT_VIEW,filter:'all',places:[],markers:[],current:null,returnToPlaces:false,listOpen:true,
     mapFrame:{revision:0,height:Math.round(mapSize().height)},listRefreshing:false},
   load(){
     const size=mapSize(wx.getWindowInfo?.())
@@ -95,9 +95,9 @@ Page(screen({
       const initialPlaces=places.filter(place=>inView(place,frame,this.mapSize))
       if(initialPlaces.some(place=>!nameInView(place,view,this.mapSize)))view=frame
     }
-    this.saveViewport(view)
+    const camera=view===this.viewport?{}:this.mountCamera(view)
     const id=requested?.id || (firstVisit?null:this.data.current?.id)
-    return {filter,listOpen:firstVisit || this.data.listOpen,...view,...mapContents(places,view,this.mapSize,id)}
+    return {filter,listOpen:firstVisit || this.data.listOpen,...camera,...mapContents(places,view,this.mapSize,id)}
   },
   methods:{
     onReady(){
@@ -137,9 +137,7 @@ Page(screen({
         return
       }
       // Recreate the map once at rest so clients that lag on native resize redraw at the final size.
-      const mapFrame={revision:frame.revision+1,height}
-      this.cameraVersion=(this.cameraVersion || 0)+1
-      this.setData({mapFrame,...this.viewport,
+      this.setData({...this.mountCamera(this.viewport),
         ...mapContents(this.data.places,this.viewport,this.mapSize,this.data.current?.id)})
     },
     async refreshPlaces(){
@@ -153,6 +151,22 @@ Page(screen({
       this.viewport=view
       if(this.cacheKey)wx.setStorageSync(this.cacheKey,view)
     },
+    mountCamera(view){
+      this.saveViewport(view)
+      this.cameraVersion=(this.cameraVersion || 0)+1
+      return {camera:view,mapFrame:{revision:this.data.mapFrame.revision+1,height:this.mapSize.height}}
+    },
+    rememberCamera(view){
+      if(!validView(view))return
+      this.saveViewport(view)
+      // Writing the fractional scale back to the map can make the native camera zoom again.
+      const {markers,returnToPlaces}=mapContents(this.data.places,view,this.mapSize,this.data.current?.id)
+      if(markers.some((marker,index)=>!!marker.callout!==!!this.data.markers[index]?.callout)){
+        this.setData({markers,returnToPlaces})
+      }else if(returnToPlaces!==this.data.returnToPlaces){
+        this.setData({returnToPlaces})
+      }
+    },
     filter(e){
       const filter=e.currentTarget.dataset.filter
       if(filter===this.data.filter)return
@@ -160,23 +174,27 @@ Page(screen({
       if(!places.length)this.resizeMap(this.fullMapSize.height)
       const view=places.length && !places.some(place=>inView(place,this.viewport,this.mapSize))?
         overview(places,this.mapSize):this.viewport
-      this.saveViewport(view)
-      this.setData({filter,...view,...mapContents(places,view,this.mapSize)})
+      const camera=view===this.viewport?{}:this.mountCamera(view)
+      this.setData({filter,...camera,...mapContents(places,view,this.mapSize)})
     },
     pickMarker(e){
       const markerId=e.detail?.markerId ?? e.markerId
       const place=this.data.places[markerId-1]
       if(!place)return
-      const view=nameInView(place,this.viewport,this.mapSize)?this.viewport:{...placeView(place),scale:this.viewport.scale}
-      this.saveViewport(view)
-      this.setData({...view,...mapContents(this.data.places,view,this.mapSize,place.id)})
+      this.setData(mapContents(this.data.places,this.viewport,this.mapSize,place.id))
+      if(nameInView(place,this.viewport,this.mapSize))return
+      const {latitude,longitude}=placeView(place)
+      const version=this.cameraVersion=(this.cameraVersion || 0)+1
+      const ctx=wx.createMapContext('atlas-'+this.data.mapFrame.revision,this)
+      ctx.moveToLocation({latitude,longitude,success:()=>{
+        if(this.visible && version===this.cameraVersion)this.rememberCamera({...this.viewport,latitude,longitude})
+      }})
     },
     selectPlace(e){
       const place=this.data.places.find(item=>item.id===e.currentTarget.dataset.id)
       if(!place)return
       const view=placeView(place)
-      this.saveViewport(view)
-      this.setData({...view,...mapContents(this.data.places,view,this.mapSize,place.id)})
+      this.setData({...this.mountCamera(view),...mapContents(this.data.places,view,this.mapSize,place.id)})
     },
     open(){
       if(this.data.current)wx.navigateTo({url:placeDetail(this.data.current.id)})
@@ -186,27 +204,25 @@ Page(screen({
       const {places}=this.data
       if(!places.length)return
       const view=overview(places,this.mapSize)
-      this.saveViewport(view)
-      this.setData({...view,...mapContents(places,view,this.mapSize)})
+      this.setData({...this.mountCamera(view),...mapContents(places,view,this.mapSize)})
     },
     region(e){
       const detail=e.detail || {}
       const {revision}=this.data.mapFrame
       const source=e.currentTarget?.dataset?.mapRevision
       if(source!=null && Number(source)!==revision)return
-      if((e.type!=='end' && detail.type!=='end') || !this.cacheKey ||
-        (e.causedBy || detail.causedBy)==='update')return
-      const update=view=>{
-        if(!validView(view))return
-        this.saveViewport(view)
-        this.setData({...view,...mapContents(this.data.places,view,this.mapSize,this.data.current?.id)})
+      if(!this.visible || !this.cacheKey || (e.causedBy || detail.causedBy)==='update')return
+      if(e.type==='begin' || detail.type==='begin'){
+        this.cameraVersion=(this.cameraVersion || 0)+1
+        return
       }
+      if(e.type!=='end' && detail.type!=='end')return
       const view={...detail.centerLocation,scale:detail.scale}
-      if(validView(view)){update(view);return}
+      if(validView(view)){this.rememberCamera(view);return}
       const key=this.cacheKey,version=this.cameraVersion=(this.cameraVersion || 0)+1
       const ctx=wx.createMapContext('atlas-'+revision,this)
       ctx.getCenterLocation({success:({latitude,longitude})=>ctx.getScale({success:({scale})=>{
-        if(this.visible && key===this.cacheKey && version===this.cameraVersion)update({latitude,longitude,scale})
+        if(this.visible && key===this.cacheKey && version===this.cameraVersion)this.rememberCamera({latitude,longitude,scale})
       }})})
     },
     toggleList(){
