@@ -1,9 +1,22 @@
-<view class="screen">
-  <button bindtap="search" loading="{{searching}}" disabled="{{searching}}">按地名搜索</button>
-  <view class="error" wx:if="{{error}}">{{error}}</view>
-  <button wx:if="{{canOpenSettings}}" class="secondary small" bindtap="openLocationSettings">开启位置权限</button>
-  <view class="muted">{{point?'已落针，可点其他位置调整':'手动选点时，拖到附近后点一下地图落针'}}</view>
-  <map id="picker-map" style="display:block;width:100%;height:39vh;margin:12rpx 0 20rpx;border-radius:24rpx;overflow:hidden" latitude="{{latitude}}" longitude="{{longitude}}" markers="{{markers}}" scale="14" bindtap="mark"/>
-  <input class="field" value="{{name}}" maxlength="80" bindinput="name" placeholder="地点名称" confirm-type="done" bindconfirm="confirm"/>
+<view class="screen place-picker">
+  <view class="row picker-search">
+    <input class="field grow" value="{{query}}" maxlength="48" placeholder="搜索地名，可加城市名"
+      bindinput="queryInput" confirm-type="search" bindconfirm="search"/>
+    <button bindtap="search" loading="{{searching}}" disabled="{{searching || !query}}">搜索</button>
+  </view>
+  <scroll-view class="picker-results" scroll-y wx:if="{{results.length}}">
+    <button class="picker-result" wx:for="{{results}}" wx:key="id" data-index="{{index}}" bindtap="pickResult">
+      <view>{{item.name}}</view>
+      <view wx:if="{{item.address}}" class="muted">{{item.address}}</view>
+    </button>
+  </scroll-view>
+  <view class="muted picker-hint" wx:if="{{searchHint}}">{{searchHint}}</view>
+  <map id="picker-map" class="picker-map" latitude="{{latitude}}" longitude="{{longitude}}"
+    scale="{{scale}}" markers="{{markers}}" enable-poi="{{true}}" bindtap="mark" bindpoitap="mark"/>
+  <view class="muted picker-hint">{{point?'可以点地图换位置，或修改地点名称':'点地图上的地标或任意位置落针'}}</view>
+  <view class="picker-label">地点名称</view>
+  <input class="field place-name-input" value="{{name}}" maxlength="80" bindinput="name"
+    placeholder="{{resolving?'正在识别地点…':'输入或修改名称'}}" confirm-type="done" bindconfirm="confirm"/>
+  <view wx:if="{{nameHint}}" class="muted picker-hint">{{nameHint}}</view>
   <button disabled="{{!point || !hasName}}" bindtap="confirm">确认地点</button>
 </view>

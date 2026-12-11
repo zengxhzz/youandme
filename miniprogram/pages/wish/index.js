@@ -20,7 +20,10 @@ Page(screen({
       wx.navigateTo({url:'/pages/memory/index?'+(w.memory?'id='+w.memory:'wish='+w.id)})
     },
     mode(e){this.setData({mode:e.currentTarget.dataset.mode})},
-    async pick(){try{this.setData({place:await selectPlace()})}catch(e){if(!/cancel/.test(e.errMsg || ''))this.setData({error:'无法选择地点，请检查定位授权'})}},
+    async pick(){
+      try{this.setData({place:await selectPlace({},this.data.savedPlaces || [])})}
+      catch(e){if(!/cancel/.test(e.errMsg || ''))this.setData({error:'无法打开地图，请重试'})}
+    },
     saved(e){
       const p=this.data.savedPlaces[Number(e.detail.value)]
       if(p)this.setData({place:{id:p.id,name:p.name}})

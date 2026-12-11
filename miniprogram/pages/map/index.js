@@ -68,7 +68,8 @@ Page(screen({
       const record=e.currentTarget.dataset.intent==='visit'
       return this.act(async()=>{
         let place
-        try {place=await selectPlace({...this.data,...this.viewport})}
+        try {place=await selectPlace({...this.data,...this.viewport},
+          this.data.rows.filter(row=>row.kind==='place' && !row.hiddenFromMap))}
         catch(error){
           if(/cancel/.test(error.errMsg || ''))return
           throw error

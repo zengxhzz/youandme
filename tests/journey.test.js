@@ -62,6 +62,7 @@ test('map routes known places straight to recording and saves a new place only w
       else options.events.dismiss()
     }
     if(options.success)options.success({eventChannel:{emit(name,value){
+      if(name==='savedPlaces')return
       assert.equal(name,'place')
       incoming=value
     }}})

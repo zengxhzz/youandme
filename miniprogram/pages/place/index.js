@@ -1,57 +1,106 @@
-const {invoke}=require('../../shared/wx')
+const api=require('../../shared/api')
+const MAX_RESULTS=6
+
+function validPoint(point){
+  return Number.isFinite(point.latitude) && Math.abs(point.latitude)<=90 &&
+    Number.isFinite(point.longitude) && Math.abs(point.longitude)<=180
+}
+
+function distance(a,b){
+  const radians=(a.latitude+b.latitude)*Math.PI/360
+  return Math.hypot(a.latitude-b.latitude,(a.longitude-b.longitude)*Math.cos(radians))*111200
+}
+
 Page({
-  data:{latitude:30.58,longitude:114.30,name:'',point:null,markers:[],error:'',hasName:false,searching:false,canOpenSettings:false},
+  data:{
+    latitude:30.58,longitude:114.30,scale:14,point:null,markers:[],
+    query:'',results:[],searching:false,searchHint:'',
+    name:'',hasName:false,resolving:false,nameHint:''
+  },
   onLoad(q){
     this.channel=this.getOpenerEventChannel()
-    if(q.lat && q.lng)this.setData({latitude:Number(q.lat),longitude:Number(q.lng)})
+    this.savedPlaces=[]
+    this.searchVersion=0
+    this.pointVersion=0
+    this.channel.on('savedPlaces',places=>{this.savedPlaces=places})
+    const view={latitude:Number(q.lat),longitude:Number(q.lng)}
+    if(validPoint(view))this.setData(view)
   },
-  onUnload(){if(!this.chosen)this.channel.emit('dismiss')},
-  name(e){this.setData({name:e.detail.value,hasName:!!e.detail.value.trim()})},
-  mark(e){
-    const {latitude,longitude}=e.detail
-    if(!Number.isFinite(latitude) || !Number.isFinite(longitude))return
-    this.setData({point:{latitude,longitude},markers:[{id:1,latitude,longitude,width:26,height:32,iconPath:'/assets/wanted.png'}],error:'',canOpenSettings:false})
+  onUnload(){
+    this.closed=true
+    if(!this.chosen)this.channel.emit('dismiss')
+  },
+  queryInput(e){
+    this.searchVersion++
+    this.setData({query:e.detail.value,results:[],searching:false,searchHint:''})
+  },
+  name(e){
+    this.nameEdited=true
+    this.setData({name:e.detail.value,hasName:!!e.detail.value.trim(),nameHint:''})
   },
   async search(){
-    if(this.data.searching)return
-    this.setData({searching:true,error:'',canOpenSettings:false})
-    let result
-    try{
-      result=await invoke(wx.chooseLocation,{})
-    }catch(error){
-      const reason=error.errMsg || ''
-      if(/cancel/i.test(reason))return
-      const canOpenSettings=/auth deny|auth denied|permission denied|authorize denied/i.test(reason)
-      this.setData({canOpenSettings,error:canOpenSettings?
-        '微信未获得位置权限。可以去设置开启，也可以点地图选位置。':
-        '当前无法打开微信地点搜索。你仍可以点地图选位置。'})
-    }finally{this.setData({searching:false})}
-    if(!result)return
-    const {latitude,longitude}=result
-    if(!Number.isFinite(latitude) || !Number.isFinite(longitude)){
-      this.setData({error:'未获取到地点位置，请重新搜索或点地图选位置。'})
-      return
-    }
-    const name=(result.name || result.address || '').trim().slice(0,80)
-    if(name){this.finish({name,latitude,longitude});return}
-    this.mark({detail:result})
-    this.setData({latitude,longitude,name:'',hasName:false})
+    const keyword=this.data.query.trim()
+    if(!keyword || this.data.searching)return
+    const version=++this.searchVersion
+    const lower=keyword.toLowerCase()
+    const saved=this.savedPlaces.filter(place=>place.name.toLowerCase().includes(lower)).slice(0,MAX_RESULTS)
+    this.setData({searching:true,results:saved,searchHint:''})
+    let response
+    try {response=await api.call('mapSearch',{keyword})} catch {}
+    if(this.closed || version!==this.searchVersion)return
+    const remote=(response?.results || []).filter(place=>!saved.some(match=>
+      match.name===place.name && distance(match,place)<=40))
+    const results=saved.concat(remote).slice(0,MAX_RESULTS)
+    const searchHint=response?.available?
+      (results.length?'':'没有找到地点，试试加上城市名。'):
+      (saved.length?'当前显示已保存的地点。':'地图搜索暂不可用，可以点地图选位置。')
+    this.setData({searching:false,results,searchHint})
   },
-  async openLocationSettings(){
-    try{
-      const {authSetting}=await invoke(wx.openSetting,{})
-      if(authSetting?.['scope.userLocation'])this.setData({error:'',canOpenSettings:false})
-    }catch{this.setData({error:'无法打开设置。你仍可以点地图选位置。'})}
+  pickResult(e){
+    const place=this.data.results[e.currentTarget.dataset.index]
+    if(!place)return
+    this.setPoint(place,place.name,true)
+  },
+  setPoint({latitude,longitude},name,center=false){
+    this.nameEdited=false
+    this.searchVersion++
+    const version=++this.pointVersion
+    const point={latitude,longitude}
+    const position=center?{...point,scale:16}:{}
+    this.setData({
+      ...position,point,markers:[{id:1,...point,width:26,height:32,iconPath:'/assets/wanted.png'}],
+      name,hasName:!!name,nameHint:'',resolving:!name,results:[],searching:false,searchHint:''
+    },()=>{
+      if(center && version===this.pointVersion)wx.createMapContext('picker-map',this).moveToLocation(point)
+    })
+    return version
+  },
+  async mark({detail}){
+    if(!detail || !validPoint(detail))return
+    const {latitude,longitude}=detail
+    const point={latitude,longitude}
+    const label=typeof detail.name==='string'?detail.name.trim().slice(0,80):''
+    const now=Date.now()
+    if(!label && this.poiTap && now-this.poiTap.time<160 && distance(this.poiTap,point)<=40)return
+    if(label)this.poiTap={...point,time:now}
+    const saved=this.savedPlaces.find(place=>distance(place,point)<=30)
+    const name=label || saved?.name || ''
+    const version=this.setPoint(point,name)
+    if(name)return
+    let result
+    try {result=await api.call('mapResolve',point)} catch {}
+    if(this.closed || version!==this.pointVersion)return
+    const resolved=result?.name || ''
+    this.setData(this.nameEdited?{resolving:false}:{
+      resolving:false,name:resolved,hasName:!!resolved,
+      nameHint:resolved?'':'可在下方填写地点名称。'
+    })
   },
   confirm(){
     const name=this.data.name.trim()
-    if(!name || !this.data.point)return
-    this.finish({name,...this.data.point})
-  },
-  finish(place){
-    if(this.chosen)return
+    if(this.chosen || !name || !this.data.point)return
     this.chosen=true
-    this.channel.emit('choose',place)
+    this.channel.emit('choose',{name,...this.data.point})
     wx.navigateBack()
   }
 })
