@@ -46,7 +46,7 @@ function overview(places,size){
   if(span>LOCAL_SPAN_METERS)return placeView(first)
 
   // Fit the visible pins with room for their name bubbles and the return button.
-  const fit=Math.min((size.width-104)/width,(size.height-100)/height)
+  const fit=Math.min((size.width-174)/width,(size.height-146)/height)
   const scale=Math.max(3,Math.min(PLACE_SCALE,Math.floor(Math.log2(fit/256))))
   const x=(center.x+(west+east)/2+1)%1
   const y=(north+south)/2
@@ -63,4 +63,9 @@ function inView(place,view,size){
   return Math.abs(x)<=size.width/2-18 && y>=-size.height/2+32 && y<=size.height/2-18
 }
 
-module.exports={DEFAULT_VIEW,mapSize,validView,placeView,overview,pixelOffset,inView}
+function nameInView(place,view,size){
+  const {x,y}=pixelOffset(place,view)
+  return Math.abs(x)<=size.width/2-82 && y>=-size.height/2+66 && y<=size.height/2-18
+}
+
+module.exports={DEFAULT_VIEW,mapSize,validView,placeView,overview,pixelOffset,inView,nameInView}

@@ -1,6 +1,6 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const {mapSize,overview,inView}=require('../miniprogram/shared/map-viewport')
+const {mapSize,overview,inView,nameInView}=require('../miniprogram/shared/map-viewport')
 
 const river={kind:'place',id:'river',name:'江边步道',latitude:30.58,longitude:114.30,created:2}
 const shop={kind:'place',id:'shop',name:'旧书店',latitude:30.61,longitude:114.34,created:1}
@@ -9,7 +9,7 @@ const remote={latitude:39.92,longitude:116.38,scale:15}
 test('the overview fits local pins on a narrow screen and centers on the latest when far apart',()=>{
   const size=mapSize({windowWidth:320,windowHeight:570})
   const local=overview([river,shop],size)
-  assert.ok(inView(river,local,size) && inView(shop,local,size))
+  assert.ok(nameInView(river,local,size) && nameInView(shop,local,size))
   assert.deepEqual(overview([river,{...remote}],size),{latitude:river.latitude,longitude:river.longitude,scale:15})
   const dateline=[{latitude:20,longitude:179.99},{latitude:20,longitude:-179.99}]
   const fitted=overview(dateline,size)
@@ -36,6 +36,13 @@ test('the map recovers from cached and dragged-off views and keeps selection and
   page.pickMarker({detail:{markerId:2}})
   assert.equal(page.data.current.id,shop.id)
   assert.equal(route,undefined)
+
+  const edge={latitude:river.latitude-.0044,longitude:river.longitude,scale:15}
+  assert.ok(inView(river,edge,page.mapSize) && !nameInView(river,edge,page.mapSize))
+  page.region({type:'end',causedBy:'drag',detail:{centerLocation:edge,scale:edge.scale}})
+  page.pickMarker({detail:{markerId:1}})
+  assert.equal(page.data.current.id,river.id)
+  assert.deepEqual(page.viewport,{latitude:river.latitude,longitude:river.longitude,scale:edge.scale})
 
   page.region({type:'end',causedBy:'drag',detail:{centerLocation:remote,scale:remote.scale}})
   assert.equal(page.data.returnToPlaces,true)

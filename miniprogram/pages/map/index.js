@@ -2,7 +2,7 @@ const api=require('../../shared/api')
 const {screen}=require('../../shared/screen')
 const {footprints}=require('../../shared/history')
 const {placeMarker,selectPlace}=require('../../shared/places')
-const {DEFAULT_VIEW,mapSize,validView,placeView,overview,pixelOffset,inView}=require('../../shared/map-viewport')
+const {DEFAULT_VIEW,mapSize,validView,placeView,overview,pixelOffset,inView,nameInView}=require('../../shared/map-viewport')
 
 function activity(place){return place.visits.reduce((latest,visit)=>Math.max(latest,visit.created),place.created)}
 
@@ -23,7 +23,7 @@ function mapContents(places,view,size,selectedId){
   }
   if(visible.length<=3){
     for(const place of visible){
-      if(place.id===selected?.id)continue
+      if(place.id===selected?.id || !nameInView(place,view,size))continue
       const p=pixelOffset(place,view)
       if(displayed.some(other=>Math.abs(p.x-other.x)<132 && Math.abs(p.y-other.y)<42))continue
       labels.add(place.id)
@@ -78,7 +78,7 @@ Page(screen({
     if(requested)view=placeView(requested)
     else if(firstVisit || !this.data.places.length){
       const initialPlaces=places.filter(place=>inView(place,frame,this.mapSize))
-      if(initialPlaces.some(place=>!inView(place,view,this.mapSize)))view=frame
+      if(initialPlaces.some(place=>!nameInView(place,view,this.mapSize)))view=frame
     }
     this.saveViewport(view)
     const id=requested?.id || (firstVisit?null:this.data.current?.id)
@@ -103,7 +103,10 @@ Page(screen({
     pickMarker(e){
       const markerId=e.detail?.markerId ?? e.markerId
       const place=this.data.places[markerId-1]
-      if(place)this.setData(mapContents(this.data.places,this.viewport,this.mapSize,place.id))
+      if(!place)return
+      const view=nameInView(place,this.viewport,this.mapSize)?this.viewport:{...placeView(place),scale:this.viewport.scale}
+      this.saveViewport(view)
+      this.setData({...view,...mapContents(this.data.places,view,this.mapSize,place.id)})
     },
     selectPlace(e){
       const place=this.data.places.find(item=>item.id===e.currentTarget.dataset.id)
