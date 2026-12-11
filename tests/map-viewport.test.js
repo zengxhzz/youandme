@@ -1,0 +1,61 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const {mapSize,overview,inView}=require('../miniprogram/shared/map-viewport')
+
+const river={kind:'place',id:'river',name:'江边步道',latitude:30.58,longitude:114.30,created:2}
+const shop={kind:'place',id:'shop',name:'旧书店',latitude:30.61,longitude:114.34,created:1}
+const remote={latitude:39.92,longitude:116.38,scale:15}
+
+test('the overview fits local pins on a narrow screen and centers on the latest when far apart',()=>{
+  const size=mapSize({windowWidth:320,windowHeight:570})
+  const local=overview([river,shop],size)
+  assert.ok(inView(river,local,size) && inView(shop,local,size))
+  assert.deepEqual(overview([river,{...remote}],size),{latitude:river.latitude,longitude:river.longitude,scale:15})
+  const dateline=[{latitude:20,longitude:179.99},{latitude:20,longitude:-179.99}]
+  const fitted=overview(dateline,size)
+  assert.ok(dateline.every(place=>inView(place,fitted,size)))
+})
+
+test('the map recovers from cached and dragged-off views and keeps selection and labels tied to places',async()=>{
+  let definition,stored,actionMenu,route
+  global.Page=page=>{definition=page}
+  global.wx={getStorageSync:()=>remote,setStorageSync:(key,view)=>{stored={key,view}},
+    pageScrollTo(){},showActionSheet(config){actionMenu=config},navigateTo({url}){route=url}}
+  require('../miniprogram/pages/map/index')
+  const page={...definition,visible:true,data:{...definition.data},setData(update){Object.assign(this.data,update)}}
+  page.onLoad({})
+  const scope={room:'pair',me:'member',paired:true,members:[]}
+  const visit={kind:'memory',place:river.id,created:4,date:'2026-12-11',photos:['example-photo']}
+  const rows=[river,shop,visit]
+  require('../miniprogram/shared/api').call=async action=>action==='session'?scope:{rows}
+  assert.equal(await page.refresh(true),'changed')
+  assert.equal(page.data.returnToPlaces,false)
+  assert.equal(page.data.current.name,river.name)
+  assert.equal(page.data.current.cover,'example-photo')
+  assert.equal(page.data.markers[0].callout.content,river.name)
+  page.pickMarker({detail:{markerId:2}})
+  assert.equal(page.data.current.id,shop.id)
+  assert.equal(route,undefined)
+
+  page.region({type:'end',causedBy:'drag',detail:{centerLocation:remote,scale:remote.scale}})
+  assert.equal(page.data.returnToPlaces,true)
+  assert.deepEqual(stored,{key:'map.view.pair.member',view:remote})
+  assert.equal(await page.refresh(true),'changed')
+  assert.equal(page.data.returnToPlaces,true)
+  page.recenter()
+  assert.equal(page.data.returnToPlaces,false)
+
+  page.region({type:'end',causedBy:'drag',detail:{centerLocation:remote,scale:remote.scale}})
+  page.filter({currentTarget:{dataset:{filter:'wanted'}}})
+  assert.equal(page.data.current.id,shop.id)
+  assert.equal(page.data.returnToPlaces,false)
+  assert.equal(page.data.markers.length,1)
+  page.open()
+  assert.equal(route,'/pages/memory/index?place=shop')
+  let intent
+  page.add=value=>{intent=value}
+  page.addMenu()
+  assert.deepEqual(actionMenu.itemList,['添加想去','记录去过'])
+  actionMenu.success({tapIndex:1})
+  assert.equal(intent,'visit')
+})

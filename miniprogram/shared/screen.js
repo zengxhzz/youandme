@@ -8,6 +8,7 @@ function screen(options={}) {
     onShow() {
       this.visible=true
       this.generation=(this.generation || 0)+1
+      if(options.show)options.show.call(this)
       if (!this.poll) this.poll=foregroundPoll(() => this.refresh())
       this.poll.start()
     },
