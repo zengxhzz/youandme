@@ -24,6 +24,9 @@ test('tapping a map label autofills an editable name with no request or navigati
   const {page,result,backs}=picker(async()=>assert.fail('A labeled place needs no network'))
   await page.mark({detail:{...point,name:'江边步道'}})
   assert.equal(page.data.name,'江边步道')
+  const [marker]=page.data.markers
+  assert.equal(marker.width,marker.height)
+  assert.deepEqual(marker.anchor,{x:0.5,y:60/64})
   assert.equal(result(),undefined)
   assert.equal(backs(),0)
   page.name(input('我们的散步路'));page.confirm();page.onUnload()
