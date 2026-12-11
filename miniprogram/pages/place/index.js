@@ -28,7 +28,7 @@ Page({
   },
   onUnload(){
     this.closed=true
-    if(!this.chosen)this.channel.emit('dismiss')
+    if(!this.chosen)this.channel?.emit('dismiss')
   },
   queryInput(e){
     this.searchVersion++

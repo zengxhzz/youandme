@@ -111,3 +111,9 @@ test('when the provider hits its daily quota, manual pins and saved search resul
   assert.match(page.data.nameHint,/额度/)
   assert.deepEqual(page.data.point,{latitude:0,longitude:0})
 })
+
+test('unloading the picker is safe if hot reload has not restored the opener channel',()=>{
+  const {page}=picker(async()=>assert.fail('Unloading needs no network'))
+  delete page.channel
+  assert.doesNotThrow(()=>page.onUnload())
+})
