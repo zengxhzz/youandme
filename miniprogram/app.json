@@ -45,13 +45,5 @@
   },
   "sitemapLocation": "sitemap.json",
   "style": "v2",
-  "lazyCodeLoading": "requiredComponents",
-  "requiredPrivateInfos": [
-    "chooseLocation"
-  ],
-  "permission": {
-    "scope.userLocation": {
-      "desc": "用于选择想去或去过的地点"
-    }
-  }
+  "lazyCodeLoading": "requiredComponents"
 }

@@ -18,6 +18,12 @@
 | 体验版 request 合法域名 | `https://env-00jy73byhpm2.dev-hz.cloudbasefunction.cn` |
 | 正式版 request 合法域名 | 在同一空间绑定已在阿里云接入备案的 HTTPS 域名，再设置 `miniprogram/settings.js` 的 `releaseEndpoint`，包含路径 `/youandme` |
 
+## 地点搜索与坐标回填
+
+在[腾讯位置服务控制台](https://lbs.qq.com/console/key.html)为项目开通 WebService API 的关键词输入提示和逆地址解析。把 Key 保存到 `youandme` 云函数的 `TENCENT_MAP_KEY` 环境变量。若开启 SN 签名校验，把 SecretKey 保存为 `TENCENT_MAP_SK`。凭据由云函数使用，微信前端沿用已有的 request 域名。
+
+点地图已标注的地标可直接填名。设置地图 Key 后，搜索也会返回腾讯地图的公开地点，点空白处可以按坐标回填附近地名或地址。未配置 Key 时，仍可搜索两人已保存的地点、点地图和编辑名称。使用个人免费配额时，保持超量付费关闭。
+
 本空间本期免费套餐到 2026-12-28 23:59:59。资源上限保持在套餐的 100%。前台进入即检查版本，本人写入后刷新，近期有变更时约 12 秒再查；持续空闲时逐步延长到 10 分钟，后台停止。三个主页面支持下拉刷新。单个资源周期有 15,000 次云函数调用，照片的上传、下载和带宽另计。
 
 ## 部署与微信联调
