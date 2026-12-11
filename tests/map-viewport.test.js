@@ -16,7 +16,7 @@ test('the overview fits local pins on a narrow screen and centers on the latest 
   assert.ok(dateline.every(place=>inView(place,fitted,size)))
 })
 
-test('the map recovers from cached and dragged-off views and keeps selection and labels tied to places',async()=>{
+test('the map recovers from cached and dragged-off views and keeps selection and labels tied to places',async t=>{
   let definition,stored,route
   global.Page=page=>{definition=page}
   global.wx={getStorageSync:()=>remote,setStorageSync:(key,view)=>{stored={key,view}},
@@ -64,25 +64,46 @@ test('the map recovers from cached and dragged-off views and keeps selection and
   assert.equal(page.data.markers.length,1)
   page.open()
   assert.equal(route,'/pages/memory/index?place=shop')
+  t.mock.timers.enable({apis:['setTimeout']})
   const fullFrame=page.data.mapFrame,view=page.viewport
+  const compactHeight=Math.round(fullFrame.height*0.8)
+  const settle=()=>{for(let frame=0;frame<24;frame++)t.mock.timers.tick(16)}
   page.scrollPlaces({detail:{scrollTop:45,scrollHeight:290}})
-  assert.equal(page.data.mapCompact,false)
-  page.scrollPlaces({detail:{scrollTop:45,scrollHeight:860}})
-  assert.equal(page.data.mapCompact,true)
-  assert.equal(page.data.mapFrame.height,Math.round(fullFrame.height*0.8))
+  settle()
+  assert.equal(page.data.mapFrame,fullFrame)
+
+  page.scrollPlaces({detail:{scrollTop:50,scrollHeight:860}})
+  t.mock.timers.tick(16)
+  assert.equal(page.data.mapFrame.revision,fullFrame.revision)
+  const midpoint=fullFrame.height-Math.round((fullFrame.height-compactHeight)/2)
+  assert.ok(page.data.mapFrame.height>midpoint && page.data.mapFrame.height<fullFrame.height)
+  settle()
+  assert.equal(page.data.mapFrame.height,midpoint)
   assert.equal(page.data.mapFrame.revision,fullFrame.revision+1)
+
+  page.scrollPlaces({detail:{scrollTop:150,scrollHeight:860}})
+  settle()
+  assert.equal(page.data.mapFrame.height,compactHeight)
+  assert.equal(page.data.mapFrame.revision,fullFrame.revision+2)
   assert.equal(page.data.scale,view.scale)
   assert.equal(page.viewport,view)
   page.region({type:'end',causedBy:'drag',currentTarget:{dataset:{mapRevision:fullFrame.revision}},
     detail:{centerLocation:remote,scale:remote.scale}})
   assert.equal(page.viewport,view)
-  page.scrollPlaces({detail:{scrollTop:20,scrollHeight:860}})
-  assert.equal(page.data.mapCompact,true)
+
   page.scrollPlaces({detail:{scrollTop:0,scrollHeight:860}})
+  t.mock.timers.tick(16)
+  const expanding=page.data.mapFrame
+  assert.ok(expanding.height>compactHeight && expanding.height<fullFrame.height)
+  page.onHide()
+  settle()
+  assert.equal(page.data.mapFrame,expanding)
+  page.poll={start(){},stop(){}}
+  page.onShow()
+  settle()
   assert.equal(page.data.mapFrame.height,fullFrame.height)
-  assert.equal(page.data.mapFrame.revision,fullFrame.revision+2)
+  assert.equal(page.data.mapFrame.revision,fullFrame.revision+3)
   assert.equal(page.viewport,view)
-  assert.equal(page.data.mapCompact,false)
   page.toggleList()
   page.filter({currentTarget:{dataset:{filter:'all'}}})
   assert.equal(page.data.listOpen,false)
