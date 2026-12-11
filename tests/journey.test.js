@@ -4,7 +4,7 @@ test('page handlers link a preference, scheduled wish, map visit and calendar de
   const {call,pair}=fixture()
   await pair('a','b')
   let who='a', route=''
-  global.wx={getStorageSync(){},showToast(){},navigateTo({url}){route=url},createSelectorQuery(){return {in(){return this},select(){return this},boundingClientRect(){return this},selectViewport(){return this},scrollOffset(){return this},exec(){}}}}
+  global.wx={getStorageSync(){},setStorageSync(){},showToast(){},navigateTo({url}){route=url},createSelectorQuery(){return {in(){return this},select(){return this},boundingClientRect(){return this},selectViewport(){return this},scrollOffset(){return this},exec(){}}}}
   const api=require('../miniprogram/shared/api')
   api.call=(action,data)=>call(who,action,data)
   async function page(name,query={}) {
@@ -35,7 +35,11 @@ test('page handlers link a preference, scheduled wish, map visit and calendar de
   who='a'
   const map=await page('map')
   assert.equal(map.data.places[0].visits[0].id,memory)
-  map.mark({detail:{markerId:map.data.markers[0].id}})
+  route=''
+  map.pickMarker({detail:{markerId:map.data.markers[0].id}})
+  assert.equal(route,'')
+  assert.equal(map.data.current.id,loc.id)
+  map.open()
   assert.equal(route,'/pages/memory/index?place='+loc.id)
   const mapDetail=await page('memory',{place:loc.id})
   assert.equal(mapDetail.data.visits[0].id,memory)
@@ -55,7 +59,7 @@ test('map routes known places straight to recording and saves a new place only w
   api.call=(action,data)=>call('a',action,data)
   let route, incoming
   let picked={name:'湖边',latitude:31.22,longitude:121.46}
-  global.wx={getStorageSync(){},showToast(){},navigateBack(){},navigateTo(options){
+  global.wx={getStorageSync(){},setStorageSync(){},showToast(){},pageScrollTo(){},navigateBack(){},navigateTo(options){
     route=options.url
     if(route.startsWith('/pages/place/')){
       if(picked)options.events.choose(picked)
@@ -86,7 +90,7 @@ test('map routes known places straight to recording and saves a new place only w
   assert.equal(route,'/pages/memory/index?place='+existing.id+'&record=1')
   assert.equal((await page('memory',{place:existing.id,record:'1'})).data.mode,'visit')
 
-  await map.add({currentTarget:{dataset:{intent:'visit'}}})
+  await map.add('visit')
   assert.equal(route,'/pages/memory/index?record=1')
   assert.deepEqual(incoming,picked)
   assert.equal((await call('a','list')).rows.filter(row=>row.kind==='place').length,1)
@@ -106,21 +110,24 @@ test('map routes known places straight to recording and saves a new place only w
   map.filter({currentTarget:{dataset:{filter:'visited'}}})
   map.filter({currentTarget:{dataset:{filter:'visited'}}})
   assert.deepEqual(map.data.places.map(place=>place.name),['湖边'])
-  assert.deepEqual(map.data.markers.map(marker=>marker.iconPath),['/assets/visited.png'])
+  assert.deepEqual(map.data.markers.map(marker=>marker.iconPath),['/assets/atlas-visited.png'])
   map.filter({currentTarget:{dataset:{filter:'wanted'}}})
   assert.deepEqual(map.data.places.map(place=>place.name),['旧书店'])
-  assert.deepEqual(map.data.markers.map(marker=>marker.iconPath),['/assets/wanted.png'])
-  map.setData({latitude:newPlace.latitude,longitude:newPlace.longitude})
-  map.open({currentTarget:{dataset:{id:existing.id}}})
+  assert.deepEqual(map.data.markers.map(marker=>marker.iconPath),['/assets/atlas-wanted.png'])
+  route=''
+  map.selectPlace({currentTarget:{dataset:{id:existing.id}}})
   assert.equal(map.data.latitude,30.51)
   assert.equal(map.data.longitude,114.30)
+  assert.equal(route,'')
+  map.open()
   assert.equal(route,'/pages/memory/index?place='+existing.id)
 
   picked=null
-  await map.add({currentTarget:{dataset:{intent:'want'}}})
+  await map.add('want')
   assert.equal(map.data.error,'')
   assert.equal((await call('a','list')).rows.filter(row=>row.kind==='place').length,2)
   picked={name:'花市',latitude:30.56,longitude:114.29}
-  await map.add({currentTarget:{dataset:{intent:'want'}}})
+  await map.add('want')
   assert.ok(map.data.places.some(place=>place.name==='花市' && !place.visited))
+  assert.equal(map.data.current.name,'花市')
 })
