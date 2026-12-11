@@ -15,7 +15,7 @@
   <view class="atlas-frame">
     <map wx:for="{{[mapFrame]}}" wx:for-item="frame" wx:key="revision" class="atlas-map" id="atlas-{{frame.revision}}"
       data-map-revision="{{frame.revision}}" style="height: {{frame.height}}px;"
-      latitude="{{latitude}}" longitude="{{longitude}}" scale="{{scale}}"
+      latitude="{{camera.latitude}}" longitude="{{camera.longitude}}" scale="{{camera.scale}}"
       enable-poi="{{false}}" markers="{{markers}}" bindmarkertap="pickMarker" bindcallouttap="pickMarker" bindregionchange="region">
       <cover-view wx:if="{{returnToPlaces}}" class="atlas-return" bindtap="recenter" aria-role="button">⌖ 回到已保存地点</cover-view>
     </map>
