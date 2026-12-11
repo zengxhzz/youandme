@@ -3,12 +3,13 @@ const {localDay}=require('../../shared/history')
 const {invoke}=require('../../shared/wx')
 const api=require('../../shared/api')
 const media=require('../../shared/media')
+const PAGE_TITLE={visit:'记来访',complete:'写回忆',edit:'编辑回忆'}
 Page(screen({
   data:{placeId:'',id:'',wishId:'',mode:'',date:'',text:'',paths:[],pendingPlace:null,wishes:[]},
   load(q){
     this.request=api.token()
     const mode=q.wish?'complete':q.record==='1'?'visit':''
-    this.setData({placeId:q.place || '',id:q.id || '',wishId:q.wish || '',mode,date:localDay()})
+    this.form(mode,{placeId:q.place || '',id:q.id || '',wishId:q.wish || '',date:localDay()})
     if(mode==='visit' && !q.place){
       this.getOpenerEventChannel().on('place',place=>this.setData({pendingPlace:place,heading:place.name}))
     }
@@ -26,10 +27,19 @@ Page(screen({
     return {place:place || null,wish:wish || null,visits,wishes,heading}
   },
   methods:{
-    begin(e){const id=e.currentTarget.dataset.id || '';const memory=this.data.visits.find(r=>r.id===id);this.request=api.token();this.setData({mode:id?'edit':'visit',editingId:id,text:memory?(memory.notes[this.data.session.me] || ''):'',date:localDay(),paths:[]})},
+    form(mode,fields={}){
+      this.setData({...fields,mode})
+      wx.setNavigationBarTitle?.({title:PAGE_TITLE[mode] || '那天我们'})
+    },
+    begin(e){
+      const id=e.currentTarget.dataset.id || ''
+      const memory=this.data.visits.find(r=>r.id===id)
+      this.request=api.token()
+      this.form(id?'edit':'visit',{editingId:id,text:memory?(memory.notes[this.data.session.me] || ''):'',date:localDay(),paths:[]})
+    },
     cancel(){
       if(this.data.pendingPlace){wx.navigateBack();return}
-      this.setData({mode:'',paths:[]})
+      this.form('',{paths:[]})
     },
     openWish(e){wx.navigateTo({url:'/pages/wish/index?id='+encodeURIComponent(e.currentTarget.dataset.id)})},
     hidePlace(){
@@ -64,7 +74,7 @@ Page(screen({
       else if(d.mode==='complete')result=await api.call('complete',{...data,id:d.wishId,revision:d.wish.revision})
       else result=await api.call('visit',{...data,place})
       d.paths.forEach(filePath=>wx.removeSavedFile({filePath}))
-      this.setData({mode:'',paths:[],text:'',id:d.mode==='complete' || d.pendingPlace?result.id:d.id,wishId:'',pendingPlace:null})
+      this.form('',{paths:[],text:'',id:d.mode==='complete' || d.pendingPlace?result.id:d.id,wishId:'',pendingPlace:null})
     })}
   }
 }))

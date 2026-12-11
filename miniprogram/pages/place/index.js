@@ -23,7 +23,10 @@ Page({
     this.savedPlaces=[]
     this.searchVersion=0
     this.pointVersion=0
-    this.channel.on('savedPlaces',places=>{this.savedPlaces=places})
+    this.channel.on('savedPlaces',places=>{
+      this.savedPlaces=places
+      if(q.saved==='1' && !this.data.query && !this.data.point)this.setData({results:places})
+    })
     const view={latitude:Number(q.lat),longitude:Number(q.lng)}
     this.setData({footprintActions:q.source==='footprints',...(validPoint(view)?view:{})})
   },

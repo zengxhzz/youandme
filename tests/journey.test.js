@@ -3,8 +3,22 @@ const {fixture}=require('./helpers.cjs')
 test('page handlers link a preference, scheduled wish, map visit and calendar detail across two sessions',async()=>{
   const {call,pair}=fixture()
   await pair('a','b')
-  let who='a', route=''
-  global.wx={getStorageSync(){},setStorageSync(){},showToast(){},navigateTo({url}){route=url},createSelectorQuery(){return {in(){return this},select(){return this},boundingClientRect(){return this},selectViewport(){return this},scrollOffset(){return this},exec(){}}}}
+  let who='a', route='', navTitle
+  const savedPoint={name:'步道',latitude:30.57,longitude:114.30}
+  global.wx={getStorageSync(){},setStorageSync(){},showToast(){},
+    setNavigationBarTitle({title}){navTitle=title},
+    navigateTo({url,events,success}){
+      route=url
+      if(!events)return
+      assert.equal(url,'/pages/place/index?lat=30.57&lng=114.3&saved=1')
+      success({eventChannel:{emit(event,places){
+        assert.equal(event,'savedPlaces')
+        assert.deepEqual(places.map(({id,...point})=>point),[savedPoint])
+      }}})
+      events.choose(savedPoint)
+    },
+    createSelectorQuery(){return {in(){return this},select(){return this},boundingClientRect(){return this},selectViewport(){return this},scrollOffset(){return this},exec(){}}}}
+
   const api=require('../miniprogram/shared/api')
   api.call=(action,data)=>call(who,action,data)
   async function page(name,query={}) {
@@ -18,7 +32,7 @@ test('page handlers link a preference, scheduled wish, map visit and calendar de
     return p
   }
   async function settle(p){while(p.data.busy)await new Promise(resolve=>setImmediate(resolve));assert.equal(p.data.error,'')}
-  const loc=await call('a','savePlace',{place:{name:'步道',latitude:30.57,longitude:114.30},request:'spot'})
+  const loc=await call('a','savePlace',{place:savedPoint,request:'spot'})
   const planet=await page('planet')
   planet.form();planet.setData({title:'雨天散步',note:'带伞'});planet.save();await settle(planet)
   planet.openId(planet.data.likes[0].id);planet.wish();await settle(planet)
@@ -32,7 +46,19 @@ test('page handlers link a preference, scheduled wish, map visit and calendar de
   list.go({currentTarget:{dataset:{page:'wish'}}})
   assert.equal(route,'/pages/wish/index')
   const plan=await page('wish',{id})
-  plan.edit();plan.saved({detail:{value:0}});plan.setData({date:'2026-11-28'});plan.plan();await settle(plan)
+  plan.edit()
+  assert.equal(navTitle,'约好计划')
+  await plan.pick()
+  assert.deepEqual(plan.data.place,{id:loc.id,name:savedPoint.name})
+  plan.setData({date:'2026-11-28'});plan.plan();await settle(plan)
+  assert.equal(navTitle,'心愿')
+  plan.edit()
+  assert.equal(navTitle,'修改约定')
+  plan.clearDate();plan.clearPlace()
+  assert.equal(plan.data.date,'')
+  assert.equal(plan.data.place,null)
+  plan.cancel()
+  assert.equal(plan.data.wish.date,'2026-11-28')
   assert.equal(plan.data.wish.place,loc.id);assert.equal(plan.data.wish.status,'planned')
   await list.refresh(true)
   assert.equal(list.data.wishes.length,0)
@@ -41,6 +67,7 @@ test('page handlers link a preference, scheduled wish, map visit and calendar de
   assert.match(list.data.wishes[0].summary,/(^|年)11月28日 · 步道$/)
   plan.memory();assert.equal(route,'/pages/memory/index?wish='+id)
   const visit=await page('memory',{wish:id})
+  assert.equal(navTitle,'写回忆')
   visit.setData({date:'2026-11-29',text:'还好带了伞。'});visit.save();await settle(visit)
   const memory=visit.data.id
   await call('b','assetRegister',{id:'visit-photo',file:'private',ext:'jpg'})

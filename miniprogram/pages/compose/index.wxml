@@ -1,1 +1,15 @@
-<view class="screen"><view class="heading">发动态</view><textarea class="field" maxlength="2000" placeholder="今天想分给对方的事…" value="{{text}}" bindinput="write" disabled="{{busy || !session}}"/><view wx:for="{{paths}}" wx:key="*this" class="row"><image class="thumb" src="{{item}}" mode="aspectFill"/><button class="secondary small" disabled="{{busy}}" data-i="{{index}}" bindtap="remove">移除</button></view><button wx:if="{{paths.length < 4}}" class="secondary" disabled="{{busy || !session}}" bindtap="add">＋ 照片</button><view class="error">{{error}}</view><button loading="{{busy}}" disabled="{{busy || !session}}" bindtap="publish">发布</button></view>
+<import src="/shared/editor.wxml"/>
+<view class="editor-page">
+  <view class="editor-body">
+    <view class="editor-group">
+      <view class="editor-label">想说的话</view>
+      <textarea class="editor-field editor-post" placeholder-class="editor-placeholder" maxlength="2000"
+        placeholder="今天想分给对方的事…" value="{{text}}" bindinput="write" disabled="{{busy || !session}}"/>
+    </view>
+    <template is="editor-photos" data="{{paths, removable:true, locked:busy || !session}}"/>
+    <view class="error" wx:if="{{error}}" aria-live="polite">{{error}}</view>
+  </view>
+  <view class="editor-actions">
+    <button class="editor-primary" loading="{{busy}}" disabled="{{busy || !session}}" bindtap="publish">发布</button>
+  </view>
+</view>
