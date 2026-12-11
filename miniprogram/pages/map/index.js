@@ -58,13 +58,13 @@ function placeDetail(id,record=false){
 
 Page(screen({
   data:{...DEFAULT_VIEW,filter:'all',places:[],markers:[],current:null,returnToPlaces:false,listOpen:true,
-    mapCompact:false,mapHeight:mapSize().height,listRefreshing:false},
+    mapCompact:false,mapFrame:{revision:0,height:mapSize().height},listRefreshing:false},
   load(){
     this.fullMapSize=mapSize(wx.getWindowInfo?.())
     this.smallMapSize={...this.fullMapSize,height:Math.round(this.fullMapSize.height*0.8)}
     this.mapSize=this.fullMapSize
     this.viewport=DEFAULT_VIEW
-    this.setData({mapHeight:this.mapSize.height})
+    this.setData({mapFrame:{revision:0,height:this.mapSize.height}})
   },
   show(){
     if(this.data.returnToPlaces)this.recenter()
@@ -109,7 +109,10 @@ Page(screen({
     setMapCompact(mapCompact){
       if(this.data.mapCompact===mapCompact)return
       this.mapSize=mapCompact?this.smallMapSize:this.fullMapSize
-      this.setData({mapCompact,mapHeight:this.mapSize.height,
+      // Create the native map at its final size. Changing the surrounding height can stretch its old surface.
+      const mapFrame={revision:this.data.mapFrame.revision+1,height:this.mapSize.height}
+      this.cameraVersion=(this.cameraVersion || 0)+1
+      this.setData({mapCompact,mapFrame,...this.viewport,
         ...mapContents(this.data.places,this.viewport,this.mapSize,this.data.current?.id)})
     },
     async refreshPlaces(){
@@ -161,6 +164,9 @@ Page(screen({
     },
     region(e){
       const detail=e.detail || {}
+      const {revision}=this.data.mapFrame
+      const source=e.currentTarget?.dataset?.mapRevision
+      if(source!=null && Number(source)!==revision)return
       if((e.type!=='end' && detail.type!=='end') || !this.cacheKey ||
         (e.causedBy || detail.causedBy)==='update')return
       const update=view=>{
@@ -171,7 +177,7 @@ Page(screen({
       const view={...detail.centerLocation,scale:detail.scale}
       if(validView(view)){update(view);return}
       const key=this.cacheKey,version=this.cameraVersion=(this.cameraVersion || 0)+1
-      const ctx=wx.createMapContext('atlas',this)
+      const ctx=wx.createMapContext('atlas-'+revision,this)
       ctx.getCenterLocation({success:({latitude,longitude})=>ctx.getScale({success:({scale})=>{
         if(this.visible && key===this.cacheKey && version===this.cameraVersion)update({latitude,longitude,scale})
       }})})

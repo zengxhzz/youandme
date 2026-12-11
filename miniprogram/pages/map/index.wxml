@@ -12,8 +12,10 @@
     <button class="{{filter==='visited'?'chosen':''}}" data-filter="visited" bindtap="filter">去过</button>
   </view>
 
-  <view class="atlas-frame" style="height: {{mapHeight}}px;">
-    <map class="atlas-map" id="atlas" latitude="{{latitude}}" longitude="{{longitude}}" scale="{{scale}}"
+  <view class="atlas-frame">
+    <map wx:for="{{[mapFrame]}}" wx:for-item="frame" wx:key="revision" class="atlas-map" id="atlas-{{frame.revision}}"
+      data-map-revision="{{frame.revision}}" style="height: {{frame.height}}px;"
+      latitude="{{latitude}}" longitude="{{longitude}}" scale="{{scale}}"
       enable-poi="{{false}}" markers="{{markers}}" bindmarkertap="pickMarker" bindcallouttap="pickMarker" bindregionchange="region">
       <cover-view wx:if="{{returnToPlaces}}" class="atlas-return" bindtap="recenter" aria-role="button">⌖ 回到已保存地点</cover-view>
     </map>
