@@ -1,5 +1,4 @@
 {
   "navigationBarTitleText": "两个人",
-  "enablePullDownRefresh": true,
   "usingComponents": {"private-photo":"/components/private-photo/index"}
 }

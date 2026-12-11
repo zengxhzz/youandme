@@ -3,6 +3,8 @@ const {screen}=require('../../shared/screen')
 const {footprints}=require('../../shared/history')
 const {placeMarker,selectPlace}=require('../../shared/places')
 const {DEFAULT_VIEW,mapSize,validView,placeView,overview,pixelOffset,inView,nameInView}=require('../../shared/map-viewport')
+const COMPACT_AT=40
+const EXPAND_AT=8
 
 function activity(place){return place.visits.reduce((latest,visit)=>Math.max(latest,visit.created),place.created)}
 
@@ -55,10 +57,14 @@ function placeDetail(id,record=false){
 }
 
 Page(screen({
-  data:{...DEFAULT_VIEW,filter:'all',places:[],markers:[],current:null,returnToPlaces:false,listOpen:true},
+  data:{...DEFAULT_VIEW,filter:'all',places:[],markers:[],current:null,returnToPlaces:false,listOpen:true,
+    mapCompact:false,mapHeight:mapSize().height,listRefreshing:false},
   load(){
-    this.mapSize=mapSize(wx.getWindowInfo?.())
+    this.fullMapSize=mapSize(wx.getWindowInfo?.())
+    this.smallMapSize={...this.fullMapSize,height:Math.round(this.fullMapSize.height*0.8)}
+    this.mapSize=this.fullMapSize
     this.viewport=DEFAULT_VIEW
+    this.setData({mapHeight:this.mapSize.height})
   },
   show(){
     if(this.data.returnToPlaces)this.recenter()
@@ -85,6 +91,32 @@ Page(screen({
     return {filter,listOpen:firstVisit || this.data.listOpen,...view,...mapContents(places,view,this.mapSize,id)}
   },
   methods:{
+    onReady(){
+      wx.createSelectorQuery().in(this).select('#atlas-content').boundingClientRect(rect=>{
+        this.expandedListHeight=rect?.height || 0
+      }).exec()
+    },
+    scrollPlaces({detail:{scrollTop,scrollHeight}}){
+      if(this.data.mapCompact){
+        if(scrollTop<=EXPAND_AT)this.setMapCompact(false)
+        return
+      }
+      if(!this.data.listOpen || scrollTop<COMPACT_AT || !this.expandedListHeight)return
+      const gainedHeight=this.fullMapSize.height-this.smallMapSize.height
+      // Leave enough content to keep scrolling after the map gives the list extra room.
+      if(scrollHeight-this.expandedListHeight-gainedHeight>=COMPACT_AT)this.setMapCompact(true)
+    },
+    setMapCompact(mapCompact){
+      if(this.data.mapCompact===mapCompact)return
+      this.mapSize=mapCompact?this.smallMapSize:this.fullMapSize
+      this.setData({mapCompact,mapHeight:this.mapSize.height,
+        ...mapContents(this.data.places,this.viewport,this.mapSize,this.data.current?.id)})
+    },
+    async refreshPlaces(){
+      if(this.data.listRefreshing)return
+      this.setData({listRefreshing:true})
+      try {await this.refresh(true)} finally {this.setData({listRefreshing:false})}
+    },
     saveViewport(view){
       if(this.viewport===view)return
       this.cameraVersion=(this.cameraVersion || 0)+1
@@ -95,6 +127,7 @@ Page(screen({
       const filter=e.currentTarget.dataset.filter
       if(filter===this.data.filter)return
       const places=filteredPlaces(this.data.rows,filter)
+      if(!places.length)this.setMapCompact(false)
       const view=places.length && !places.some(place=>inView(place,this.viewport,this.mapSize))?
         overview(places,this.mapSize):this.viewport
       this.saveViewport(view)
@@ -114,7 +147,6 @@ Page(screen({
       const view=placeView(place)
       this.saveViewport(view)
       this.setData({...view,...mapContents(this.data.places,view,this.mapSize,place.id)})
-      wx.pageScrollTo({scrollTop:0,duration:180})
     },
     open(){
       if(this.data.current)wx.navigateTo({url:placeDetail(this.data.current.id)})
@@ -146,9 +178,8 @@ Page(screen({
     },
     toggleList(){
       const listOpen=!this.data.listOpen
-      this.setData({listOpen},()=>{
-        if(listOpen)wx.pageScrollTo({selector:'#place-list',duration:180})
-      })
+      this.setData({listOpen})
+      if(!listOpen)this.setMapCompact(false)
     },
     add(){
       if(this.data.busy || !this.data.session)return
