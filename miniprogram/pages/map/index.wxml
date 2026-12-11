@@ -36,8 +36,9 @@
   </view>
 
   <view class="atlas-actions">
-    <button wx:if="{{places.length}}" class="atlas-list-toggle" bindtap="toggleList">{{listOpen?'收起地点列表':'地点列表'}}</button>
-    <button class="atlas-add" bindtap="addMenu" disabled="{{busy || !session}}">＋ 记地点</button>
+    <button wx:if="{{places.length}}" class="atlas-list-toggle" bindtap="toggleList"
+      aria-label="{{listOpen?'收起地点列表':'展开地点列表'}}">地点列表<view class="atlas-caret {{listOpen?'is-open':''}}"/></button>
+    <button class="atlas-add" bindtap="add" disabled="{{busy || !session}}">＋ 记地点</button>
   </view>
   <view class="atlas-list" id="place-list" wx:if="{{listOpen && places.length}}">
     <view class="atlas-list-row" wx:for="{{places}}" wx:key="id">

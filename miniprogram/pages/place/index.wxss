@@ -26,3 +26,5 @@
 .picker-hint { margin: 10rpx 0 14rpx; }
 .picker-label { margin: 14rpx 0 6rpx; font-size: 28rpx; font-weight: 600; }
 .place-name-input { min-height: 84rpx; margin-bottom: 12rpx; padding: 0 20rpx; }
+.picker-actions { gap: 14rpx; margin-top: 12rpx; }
+.place-picker .picker-actions button { flex: 1; width: auto; min-height: 80rpx; margin: 0; padding: 14rpx 8rpx; }

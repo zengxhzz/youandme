@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict')
-function picker(call,saved=[]){
+function picker(call,saved=[],query={}){
   let def,sent,back=0
   require('../miniprogram/shared/api').call=call
   global.Page=p=>{def=p}
@@ -14,7 +14,7 @@ function picker(call,saved=[]){
     getOpenerEventChannel(){return {emit:(name,v)=>{sent=[name,v]},on(name,load){
       if(name==='savedPlaces')load(saved)
     }}}}
-  page.onLoad({})
+  page.onLoad(query)
   return {page,result:()=>sent,backs:()=>back}
 }
 const input=value=>({detail:{value}})
@@ -119,4 +119,19 @@ test('unloading the picker is safe if hot reload has not restored the opener cha
   const {page}=picker(async()=>assert.fail('Unloading needs no network'))
   delete page.channel
   assert.doesNotThrow(()=>page.onUnload())
+})
+
+test('the footprints picker returns the tapped save action and keyboard confirmation does not save',async()=>{
+  for(const intent of ['want','visit']){
+    const {page,result,backs}=picker(async()=>assert.fail('A labeled place needs no network'),[],{source:'footprints'})
+    await page.mark({detail:{...point,name:'江边步道'}})
+    assert.equal(page.data.footprintActions,true)
+    page.confirm({detail:{value:'江边步道'}})
+    assert.equal(result(),undefined)
+    const button={currentTarget:{dataset:{intent}}}
+    page.confirm(button)
+    page.confirm(button)
+    assert.deepEqual(result(),['choose',{name:'江边步道',...point,intent}])
+    assert.equal(backs(),1)
+  }
 })
