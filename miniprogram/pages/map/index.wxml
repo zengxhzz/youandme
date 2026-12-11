@@ -12,44 +12,49 @@
     <button class="{{filter==='visited'?'chosen':''}}" data-filter="visited" bindtap="filter">去过</button>
   </view>
 
-  <view class="error" wx:if="{{error}}" bindtap="retry">{{error}} · 点击重试</view>
-  <view class="atlas-frame">
+  <view class="atlas-frame" style="height: {{mapHeight}}px;">
     <map class="atlas-map" id="atlas" latitude="{{latitude}}" longitude="{{longitude}}" scale="{{scale}}"
       enable-poi="{{false}}" markers="{{markers}}" bindmarkertap="pickMarker" bindcallouttap="pickMarker" bindregionchange="region">
       <cover-view wx:if="{{returnToPlaces}}" class="atlas-return" bindtap="recenter" aria-role="button">⌖ 回到已保存地点</cover-view>
     </map>
   </view>
 
-  <view class="atlas-card" wx:if="{{current}}">
-    <private-photo wx:if="{{current.cover}}" class="atlas-cover" shape="thumb" photo-id="{{current.cover}}"/>
-    <view wx:else class="atlas-cover pin-cover">
-      <image mode="aspectFit" src="{{current.visited?'/assets/atlas-visited.png':'/assets/atlas-wanted.png'}}"/>
-    </view>
-    <view class="atlas-card-copy">
-      <view class="atlas-place-name">{{current.name}}</view>
-      <view class="atlas-place-status">{{current.visited?'去过 '+current.visits+' 次':'想去'}}</view>
-    </view>
-    <button class="atlas-detail" bindtap="open">{{current.visited?'看回忆':'看地点'}}</button>
-  </view>
-  <view class="atlas-empty" wx:elif="{{!error}}">
-    {{!session?'正在读取足迹…':filter==='visited'?'还没有来访记录':filter==='wanted'?'还没有想去的地点':'还没有地点，记下第一个想去的地方吧。'}}
-  </view>
-
-  <view class="atlas-actions">
-    <button wx:if="{{places.length}}" class="atlas-list-toggle" bindtap="toggleList"
-      aria-label="{{listOpen?'收起地点列表':'展开地点列表'}}">地点列表<view class="atlas-caret {{listOpen?'is-open':''}}"/></button>
-    <button class="atlas-add" bindtap="add" disabled="{{busy || !session}}">＋ 记地点</button>
-  </view>
-  <view class="atlas-list" id="place-list" wx:if="{{listOpen && places.length}}">
-    <view class="atlas-list-row" wx:for="{{places}}" wx:key="id">
-      <button class="atlas-list-place {{current.id===item.id?'is-current':''}}" data-id="{{item.id}}" bindtap="selectPlace">
-        <image class="atlas-list-pin" src="{{item.visited?'/assets/atlas-visited.png':'/assets/atlas-wanted.png'}}" mode="aspectFit"/>
-        <view class="atlas-list-copy">
-          <view class="atlas-list-name">{{item.name}}</view>
-          <view class="atlas-place-status">{{item.visited?'去过 '+item.visits.length+' 次':'想去'}}</view>
+  <scroll-view id="atlas-content" class="atlas-content" scroll-y bindscroll="scrollPlaces"
+    refresher-enabled refresher-background="#faf6f2" refresher-triggered="{{listRefreshing}}" bindrefresherrefresh="refreshPlaces">
+    <view class="atlas-panel">
+      <view class="error" wx:if="{{error}}" bindtap="retry">{{error}} · 点击重试</view>
+      <view class="atlas-card" wx:if="{{current}}">
+        <private-photo wx:if="{{current.cover}}" class="atlas-cover" shape="thumb" photo-id="{{current.cover}}"/>
+        <view wx:else class="atlas-cover pin-cover">
+          <image mode="aspectFit" src="{{current.visited?'/assets/atlas-visited.png':'/assets/atlas-wanted.png'}}"/>
         </view>
-      </button>
-      <button class="atlas-record" data-id="{{item.id}}" bindtap="record">记来访</button>
+        <view class="atlas-card-copy">
+          <view class="atlas-place-name">{{current.name}}</view>
+          <view class="atlas-place-status">{{current.visited?'去过 '+current.visits+' 次':'想去'}}</view>
+        </view>
+        <button class="atlas-detail" bindtap="open">{{current.visited?'看回忆':'看地点'}}</button>
+      </view>
+      <view class="atlas-empty" wx:elif="{{!error}}">
+        {{!session?'正在读取足迹…':filter==='visited'?'还没有来访记录':filter==='wanted'?'还没有想去的地点':'还没有地点，记下第一个想去的地方吧。'}}
+      </view>
+
+      <view class="atlas-actions">
+        <button wx:if="{{places.length}}" class="atlas-list-toggle" bindtap="toggleList"
+          aria-label="{{listOpen?'收起地点列表':'展开地点列表'}}">地点列表<view class="atlas-caret {{listOpen?'is-open':''}}"/></button>
+        <button class="atlas-add" bindtap="add" disabled="{{busy || !session}}">＋ 记地点</button>
+      </view>
+      <view class="atlas-list" wx:if="{{listOpen && places.length}}">
+        <view class="atlas-list-row" wx:for="{{places}}" wx:key="id">
+          <button class="atlas-list-place {{current.id===item.id?'is-current':''}}" data-id="{{item.id}}" bindtap="selectPlace">
+            <image class="atlas-list-pin" src="{{item.visited?'/assets/atlas-visited.png':'/assets/atlas-wanted.png'}}" mode="aspectFit"/>
+            <view class="atlas-list-copy">
+              <view class="atlas-list-name">{{item.name}}</view>
+              <view class="atlas-place-status">{{item.visited?'去过 '+item.visits.length+' 次':'想去'}}</view>
+            </view>
+          </button>
+          <button class="atlas-record" data-id="{{item.id}}" bindtap="record">记来访</button>
+        </view>
+      </view>
     </view>
-  </view>
+  </scroll-view>
 </view>

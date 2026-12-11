@@ -20,10 +20,14 @@ test('the map recovers from cached and dragged-off views and keeps selection and
   let definition,stored,route
   global.Page=page=>{definition=page}
   global.wx={getStorageSync:()=>remote,setStorageSync:(key,view)=>{stored={key,view}},
-    pageScrollTo(){},navigateTo({url}){route=url}}
+    navigateTo({url}){route=url},createSelectorQuery(){return {
+      in(){return this},select(id){assert.equal(id,'#atlas-content');return this},
+      boundingClientRect(callback){callback({height:230});return this},exec(){}
+    }}}
   require('../miniprogram/pages/map/index')
   const page={...definition,visible:true,data:{...definition.data},setData(update){Object.assign(this.data,update)}}
   page.onLoad({})
+  page.onReady()
   const scope={room:'pair',me:'member',paired:true,members:[]}
   const visit={kind:'memory',place:river.id,created:4,date:'2026-12-11',photos:['example-photo']}
   const rows=[river,shop,visit]
@@ -60,6 +64,18 @@ test('the map recovers from cached and dragged-off views and keeps selection and
   assert.equal(page.data.markers.length,1)
   page.open()
   assert.equal(route,'/pages/memory/index?place=shop')
+  const fullHeight=page.data.mapHeight,view=page.viewport
+  page.scrollPlaces({detail:{scrollTop:45,scrollHeight:290}})
+  assert.equal(page.data.mapCompact,false)
+  page.scrollPlaces({detail:{scrollTop:45,scrollHeight:860}})
+  assert.equal(page.data.mapCompact,true)
+  assert.equal(page.data.mapHeight,Math.round(fullHeight*0.8))
+  assert.equal(page.viewport,view)
+  page.scrollPlaces({detail:{scrollTop:20,scrollHeight:860}})
+  assert.equal(page.data.mapCompact,true)
+  page.scrollPlaces({detail:{scrollTop:0,scrollHeight:860}})
+  assert.equal(page.data.mapHeight,fullHeight)
+  assert.equal(page.data.mapCompact,false)
   page.toggleList()
   page.filter({currentTarget:{dataset:{filter:'all'}}})
   assert.equal(page.data.listOpen,false)
