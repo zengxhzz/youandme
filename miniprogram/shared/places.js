@@ -1,3 +1,14 @@
+const PIN_SIZE=26
+
+function placeMarker(id,{latitude,longitude},visited=false){
+  return {
+    id,latitude,longitude,width:PIN_SIZE,height:PIN_SIZE,
+    iconPath:visited?'/assets/visited.png':'/assets/wanted.png',
+    // Both square icons have transparent padding below the tip.
+    anchor:{x:0.5,y:60/64}
+  }
+}
+
 function selectPlace(view={},savedPlaces=[]) {
   const query=Number.isFinite(view.latitude) && Number.isFinite(view.longitude)?
     '?lat='+view.latitude+'&lng='+view.longitude:''
@@ -9,4 +20,4 @@ function selectPlace(view={},savedPlaces=[]) {
     fail:reject
   }))
 }
-module.exports={selectPlace}
+module.exports={placeMarker,selectPlace}

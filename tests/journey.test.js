@@ -98,11 +98,18 @@ test('map routes known places straight to recording and saves a new place only w
   const newPlace=rows.find(row=>row.name==='湖边')
   assert.equal(rows.find(row=>row.kind==='memory').place,newPlace.id)
   await map.refresh(true)
+  assert.equal(map.data.markers.length,2)
+  for(const marker of map.data.markers){
+    assert.equal(marker.width,marker.height)
+    assert.deepEqual(marker.anchor,{x:0.5,y:60/64})
+  }
   map.filter({currentTarget:{dataset:{filter:'visited'}}})
   map.filter({currentTarget:{dataset:{filter:'visited'}}})
   assert.deepEqual(map.data.places.map(place=>place.name),['湖边'])
+  assert.deepEqual(map.data.markers.map(marker=>marker.iconPath),['/assets/visited.png'])
   map.filter({currentTarget:{dataset:{filter:'wanted'}}})
   assert.deepEqual(map.data.places.map(place=>place.name),['旧书店'])
+  assert.deepEqual(map.data.markers.map(marker=>marker.iconPath),['/assets/wanted.png'])
   map.setData({latitude:newPlace.latitude,longitude:newPlace.longitude})
   map.open({currentTarget:{dataset:{id:existing.id}}})
   assert.equal(map.data.latitude,30.51)

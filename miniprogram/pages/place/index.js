@@ -1,6 +1,6 @@
 const api=require('../../shared/api')
+const {placeMarker}=require('../../shared/places')
 const MAX_RESULTS=6
-const PIN_SIZE=26
 
 function validPoint(point){
   return Number.isFinite(point.latitude) && Math.abs(point.latitude)<=90 &&
@@ -83,13 +83,8 @@ Page({
     const version=++this.pointVersion
     const point={latitude,longitude}
     const position=center?{...point,scale:16}:{}
-    const marker={
-      id:1,...point,width:PIN_SIZE,height:PIN_SIZE,iconPath:'/assets/wanted.png',
-      // The visible tip ends before the square image's transparent bottom edge.
-      anchor:{x:0.5,y:60/64}
-    }
     this.setData({
-      ...position,point,markers:[marker],
+      ...position,point,markers:[placeMarker(1,point)],
       name,hasName:!!name,nameHint:'',resolving:!name,results:[],searching:false,searchHint:''
     })
     return version

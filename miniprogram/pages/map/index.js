@@ -1,16 +1,14 @@
 const api=require('../../shared/api')
 const {screen}=require('../../shared/screen')
 const {footprints}=require('../../shared/history')
-const {selectPlace}=require('../../shared/places')
+const {placeMarker,selectPlace}=require('../../shared/places')
 
 function visiblePlaces(rows,filter){
   const places=footprints(rows)
     .filter(place=>filter==='all' || (filter==='visited')===place.visited)
     .sort((a,b)=>b.created-a.created)
   const markers=places.map((place,index)=>({
-    id:index+1,latitude:place.latitude,longitude:place.longitude,width:26,height:33,
-    iconPath:place.visited?'/assets/visited.png':'/assets/wanted.png',
-    title:place.name
+    ...placeMarker(index+1,place,place.visited),title:place.name
   }))
   return {places,markers}
 }
