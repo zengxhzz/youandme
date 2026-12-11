@@ -1,6 +1,44 @@
-<import src="/shared/banner.wxml"/>
-<view class="screen"><template is="banner" data="{{names}}"/><view class="heading">下次一起</view>
-  <view class="seg"><button class="{{filter==='want'?'chosen':''}}" data-id="want" bindtap="filter">想做</button><button class="{{filter==='planned'?'chosen':''}}" data-id="planned" bindtap="filter">已约好</button><button class="{{filter==='done'?'chosen':''}}" data-id="done" bindtap="filter">做过</button></view>
-  <view class="card row" wx:for="{{wishes}}" wx:key="id" data-id="{{item.id}}" bindtap="view"><private-photo wx:if="{{item.photos.length}}" class="thumb" shape="thumb" photo-id="{{item.photos[0]}}"/><image wx:elif="{{item.cover}}" class="thumb" mode="aspectFill" src="{{item.cover}}"/><view class="grow"><view class="title">{{item.title}}</view><view class="muted">{{item.selected || item.date}}</view></view><text>›</text></view>
-  <view class="card muted" wx:if="{{session && !wishes.length}}">这里还没有心愿</view><button bindtap="go" data-page="wish">＋ 添加心愿</button><view class="error" bindtap="retry">{{error}}</view>
+<template name="wish-icon">
+  <view class="wish-icon wish-icon--{{status}}" aria-hidden="true">
+    <text wx:if="{{status==='want'}}" class="wish-heart">♡</text>
+    <view wx:elif="{{status==='planned'}}" class="wish-calendar"><view class="wish-calendar-days"/></view>
+  </view>
+</template>
+
+<view class="screen wishes-page">
+  <view class="wishes-header">
+    <view class="wishes-title">下次一起</view>
+    <button class="wish-create" data-page="wish" bindtap="go" hover-class="wish-create-pressed">
+      <view class="wish-plus" aria-hidden="true"/>
+      <text>新心愿</text>
+    </button>
+  </view>
+
+  <view class="wishes-tabs" aria-label="按心愿状态筛选">
+    <button wx:for="{{tabs}}" wx:key="id" class="wish-tab {{filter===item.id?'is-active':''}}"
+      aria-pressed="{{filter===item.id}}" data-id="{{item.id}}" bindtap="filter">{{item.label}}</button>
+  </view>
+
+  <view class="error wishes-error" wx:if="{{error}}" bindtap="retry">{{error}} · 点击重试</view>
+  <view class="wish-list" wx:if="{{wishes.length}}">
+    <button class="wish-entry" wx:for="{{wishes}}" wx:key="id" data-id="{{item.id}}"
+      bindtap="view" hover-class="wish-entry-pressed">
+      <view class="wish-thumb">
+        <private-photo wx:if="{{item.photoId}}" class="wish-photo" shape="thumb" photo-id="{{item.photoId}}"/>
+        <image wx:elif="{{item.cover}}" class="wish-photo" mode="aspectFill" src="{{item.cover}}"/>
+        <template wx:else is="wish-icon" data="{{status:filter}}"/>
+      </view>
+      <view class="wish-copy">
+        <view class="wish-name">{{item.title}}</view>
+        <view class="wish-summary" wx:if="{{item.summary}}">{{item.summary}}</view>
+      </view>
+      <view class="wish-chevron" aria-hidden="true"/>
+    </button>
+  </view>
+  <view class="wish-empty" wx:elif="{{session && !error}}">
+    <view class="wish-empty-icon"><template is="wish-icon" data="{{status:filter}}"/></view>
+    <view class="wish-empty-title">{{activeTab.empty}}</view>
+    <view class="wish-summary">{{activeTab.hint}}</view>
+  </view>
+  <view class="wish-loading" wx:elif="{{!error}}">正在读取心愿…</view>
 </view>
