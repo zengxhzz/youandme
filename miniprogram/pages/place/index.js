@@ -28,7 +28,7 @@ Page({
   },
   onUnload(){
     this.closed=true
-    if(!this.chosen)this.channel.emit('dismiss')
+    if(!this.chosen)this.channel?.emit('dismiss')
   },
   queryInput(e){
     this.searchVersion++
@@ -46,20 +46,35 @@ Page({
     const saved=this.savedPlaces.filter(place=>place.name.toLowerCase().includes(lower)).slice(0,MAX_RESULTS)
     this.setData({searching:true,results:saved,searchHint:''})
     let response
-    try {response=await api.call('mapSearch',{keyword})} catch {}
+    if(this.lastSearch?.keyword===lower){
+      response=this.lastSearch.response
+    }else{
+      try {response=await api.call('mapSearch',{keyword})} catch {}
+    }
     if(this.closed || version!==this.searchVersion)return
+    if(response?.available)this.lastSearch={keyword:lower,response}
     const remote=(response?.results || []).filter(place=>!saved.some(match=>
       match.name===place.name && distance(match,place)<=40))
     const results=saved.concat(remote).slice(0,MAX_RESULTS)
-    const searchHint=response?.available?
-      (results.length?'':'没有找到地点，试试加上城市名。'):
-      (saved.length?'当前显示已保存的地点。':'地图搜索暂不可用，可以点地图选位置。')
+    let searchHint=''
+    if(response?.reason==='quota')searchHint='今天的地图搜索额度已用完，仍可点地图选位置。'
+    else if(!response?.available)searchHint=saved.length?'当前显示已保存的地点。':'地图搜索暂不可用，可以点地图选位置。'
+    else if(!results.length)searchHint='没有找到地点，试试加上城市名。'
     this.setData({searching:false,results,searchHint})
   },
   pickResult(e){
     const place=this.data.results[e.currentTarget.dataset.index]
     if(!place)return
     this.setPoint(place,place.name,true)
+  },
+  regionChanged({type,causedBy,detail}){
+    const cause=causedBy || detail?.causedBy
+    if((type!=='end' && detail?.type!=='end') || (cause!=='drag' && cause!=='scale'))return
+    const point=detail?.centerLocation
+    if(!point || !validPoint(point))return
+    const {latitude,longitude}=point
+    const scale=Number.isFinite(detail.scale)?detail.scale:this.data.scale
+    this.setData({latitude,longitude,scale})
   },
   setPoint({latitude,longitude},name,center=false){
     this.nameEdited=false
@@ -70,8 +85,6 @@ Page({
     this.setData({
       ...position,point,markers:[{id:1,...point,width:26,height:32,iconPath:'/assets/wanted.png'}],
       name,hasName:!!name,nameHint:'',resolving:!name,results:[],searching:false,searchHint:''
-    },()=>{
-      if(center && version===this.pointVersion)wx.createMapContext('picker-map',this).moveToLocation(point)
     })
     return version
   },
@@ -91,9 +104,10 @@ Page({
     try {result=await api.call('mapResolve',point)} catch {}
     if(this.closed || version!==this.pointVersion)return
     const resolved=result?.name || ''
+    const nameHint=result?.reason==='quota'?'今天的自动取名额度已用完，可以手动填写地点名称。':'可在下方填写地点名称。'
     this.setData(this.nameEdited?{resolving:false}:{
       resolving:false,name:resolved,hasName:!!resolved,
-      nameHint:resolved?'':'可在下方填写地点名称。'
+      nameHint:resolved?'':nameHint
     })
   },
   confirm(){
