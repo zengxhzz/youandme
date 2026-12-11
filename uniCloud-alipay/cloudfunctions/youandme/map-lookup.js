@@ -22,6 +22,7 @@ function makeMapLookup(httpclient,{key='',sk=''}={}) {
       method:'GET',dataType:'json',timeout:5000,followRedirect:false,
       headers:{'x-legacy-url-decode':'no'}
     })
+    if(response.status===200 && response.data?.status===121)return null
     if(response.status!==200 || response.data?.status!==0)throw Error('Tencent Maps request was unsuccessful')
     return response.data
   }
@@ -31,6 +32,7 @@ function makeMapLookup(httpclient,{key='',sk=''}={}) {
       const keyword=str(data.keyword,48,true)
       if(!key)return {available:false}
       const response=await get('/ws/place/v1/suggestion/',{keyword,page_index:1,page_size:6})
+      if(!response)return {available:false,reason:'quota'}
       const results=(response.data || []).filter(place=>text(place.title,80) &&
         validPoint(place.location?.lat,place.location?.lng)).slice(0,6).map((place,index)=>({
         id:text(place.id,96) || 'suggestion-'+index,
@@ -42,9 +44,11 @@ function makeMapLookup(httpclient,{key='',sk=''}={}) {
     const {latitude,longitude}=data
     demand(validPoint(latitude,longitude),'地点坐标无效')
     if(!key)return {available:false}
-    const {result={}}=await get('/ws/geocoder/v1/',{
+    const response=await get('/ws/geocoder/v1/',{
       location:latitude.toFixed(6)+','+longitude.toFixed(6),get_poi:1,poi_options:'radius=100;policy=1'
     })
+    if(!response)return {available:false,reason:'quota'}
+    const {result={}}=response
     const nearest=(result.pois || []).filter(p=>Number.isFinite(p._distance) &&
       p._distance<=45 && text(p.title,80)).sort((a,b)=>a._distance-b._distance)[0]
     const name=text(nearest?.title || result.formatted_addresses?.recommend || result.address,80)

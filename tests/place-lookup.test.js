@@ -30,6 +30,17 @@ test('Tencent lookup signs original parameters and only returns valid place name
   await assert.rejects(lookup('mapResolve',{latitude:91,longitude:0}),/坐标/)
 })
 
+test('the Tencent daily limit returns a fallback for each map operation without retrying',async()=>{
+  let requests=0
+  const lookup=makeMapLookup({async request(){
+    requests++
+    return {status:200,data:{status:121}}
+  }},{key:'fixture-map-key'})
+  assert.deepEqual(await lookup('mapSearch',{keyword:'乐山'}),{available:false,reason:'quota'})
+  assert.deepEqual(await lookup('mapResolve',{latitude:0,longitude:0}),{available:false,reason:'quota'})
+  assert.equal(requests,2)
+})
+
 test('map calls require a signed member of a paired space and can run with no provider configured',async()=>{
   const {call,pair}=fixture()
   await pair()
