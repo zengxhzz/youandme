@@ -32,3 +32,18 @@ test('custom names stay attached to their owners when the invited member opens h
   assert.equal(await page.refresh(),'changed')
   assert.deepEqual(page.data.members.map(m=>[m.id,m.name]),[['b','阿川'],['a','小满']])
 })
+
+test('home wordmark stays centered and clears the menu on resize',()=>{
+  const page={...home,data:{...home.data},setData(v){Object.assign(this.data,v)}}
+  for(const width of [390,320,375]){
+    const menu={top:48,height:32,left:width-96}
+    global.wx={getWindowInfo:()=>({windowWidth:width,statusBarHeight:42}),getMenuButtonBoundingClientRect:()=>menu}
+    page.onResize()
+    assert.equal(page.data.navTop+page.data.navHeight/2,menu.top+menu.height/2)
+    assert.ok(page.data.logoWidth>0 && width/2+page.data.logoWidth/2<=menu.left-10)
+  }
+  global.wx={}
+  page.onLoad({})
+  assert.equal(page.data.navHeight,44)
+  assert.equal(page.data.logoWidth,108)
+})
