@@ -1,7 +1,8 @@
 const {screen}=require('../../shared/screen')
 const api=require('../../shared/api')
 Page(screen({
-  data:{replyId:'',replyText:''},
+  data:{replyId:'',replyText:'',navTop:24,navHeight:44,logoWidth:104},
+  load(){this.measureNav()},
   derive(s,rows){
     const name=id=>s.members.find(m=>m.id===id).name
     const posts=rows.filter(r=>r.kind==='post').sort((a,b)=>b.created-a.created).map(p=>({...p,
@@ -11,6 +12,18 @@ Page(screen({
     return {posts,members,days:Math.max(1,Math.floor((Date.now()-s.since)/86400000)+1)}
   },
   methods:{
+    measureNav(){
+      const {statusBarHeight=24,windowWidth=375}=wx.getWindowInfo?.() || {}
+      const menu=wx.getMenuButtonBoundingClientRect?.()
+      const valid=menu && menu.top>=statusBarHeight && menu.height>0 && menu.left>windowWidth/2
+      const available=valid ? menu.left-windowWidth/2-10 : windowWidth/2-104
+      this.setData({
+        navTop:statusBarHeight,
+        navHeight:valid ? 2*(menu.top-statusBarHeight)+menu.height : 44,
+        logoWidth:Math.min(108,Math.max(0,2*available))
+      })
+    },
+    onResize(){this.measureNav()},
     switchUser(){api.switchDemo();this.setData({replyId:'',replyText:''});this.refresh(true)},
     avatar(e){this.act(async()=>{
       const [photo]=await require('../../shared/media').upload([e.detail.avatarUrl])
