@@ -33,3 +33,6 @@
 .nav-line {position:relative;}
 .home button.preferences {position:absolute;left:10rpx;width:44px;height:44px;padding:10px;background:transparent;margin:0;display:flex;}
 .preferences image {width:24px;height:24px;}
+.home button.inbox {position:absolute;left:48px;width:38px;height:44px;padding:11px 8px;margin:0;background:transparent;display:flex;overflow:visible;}
+.inbox image {width:22px;height:22px;}
+.count {position:absolute;right:-2px;top:2px;min-width:16px;padding:0 3px;border-radius:12px;color:white;background:#bb6046;font-size:10px;line-height:16px;}

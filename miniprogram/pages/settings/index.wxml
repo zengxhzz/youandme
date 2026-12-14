@@ -14,6 +14,7 @@
     <picker mode="date" start="1900-01-01" end="{{today}}" value="{{date}}" bindchange="dateChanged" disabled="{{busy}}">
       <view class="card row spread"><view>在一起的第一天<view class="muted">今天是第 {{days}} 天</view></view><text>{{date}}　›</text></view>
     </picker>
+    <button class="secondary" data-page="messages" bindtap="go">消息提醒　›</button>
   </block>
   <view class="error" bindtap="retry">{{error}}</view>
 </view>

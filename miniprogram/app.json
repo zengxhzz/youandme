@@ -6,6 +6,7 @@
     "pages/map/index",
     "pages/planet/index",
     "pages/settings/index",
+    "pages/messages/index",
     "pages/compose/index",
     "pages/wish/index",
     "pages/memory/index",

@@ -7,7 +7,7 @@ function str(value, max, required = false) {
   demand(result.length <= max && (!required || result.length), '请检查文本长度')
   return result
 }
-function makeService(store, ids, extra = {}) {
+function makeService(store, ids, extra = {}, deliver) {
   async function execute(user, action, p = {}) {
     demand(typeof user === 'string' && /^[\w-]{1,80}$/.test(user), '请先微信登录')
     const now = ids.now()
@@ -22,7 +22,7 @@ function makeService(store, ids, extra = {}) {
       const paired = !!member && room.members.length === 2
       if (action === 'session') return {
         me:user, room:member ? room.id : '', members:member ? room.members : [],
-        paired, anniversary:paired ? room.anniversary || '' : '', version:member ? room.version : 0, since:member ? room.since : 0,
+        paired, seen:profile.seen || 0, anniversary:paired ? room.anniversary || '' : '', version:member ? room.version : 0, since:member ? room.since : 0,
         code:member && !paired && room.expires > now ? room.code : ''
       }
       if (action === 'invite') {
@@ -57,10 +57,22 @@ function makeService(store, ids, extra = {}) {
         return {room:target.id}
       }
       demand(paired,'请先完成双人配对')
+      if(action==='readMessages'){
+        demand(Number.isInteger(p.version) && p.version>=0 && p.version<=room.version,'消息版本无效')
+        await tx.put(userKey,{...profile,seen:Math.max(profile.seen || 0,p.version)})
+        return {}
+      }
       if (action === 'list') return {listRoom:room.id}
       demand(Object.prototype.hasOwnProperty.call(extra,action), '操作不存在')
-      return extra[action]({tx,room,user,p,now,newId})
+      const context={tx,room,user,p,now,newId}
+      const value=await extra[action](context)
+      return context.delivery ? {delivery:context.delivery,value} : value
     })
+    if(result && result.delivery){
+      // External calls run only after a successful commit, never on transaction retries.
+      try{if(deliver)await deliver(result.delivery)}catch{ /* The inbox remains available. */ }
+      return result.value
+    }
     if (result && result.failure) throw new InputError(result.failure)
     if (result && result.listRoom) return store.list(result.listRoom,str(p.cursor,128))
     return result

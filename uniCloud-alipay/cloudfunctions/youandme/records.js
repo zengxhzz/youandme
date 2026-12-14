@@ -29,6 +29,18 @@ function mutation(action,fn) {
 }
 async function insert(c,kind,fields) {
   const row={id:c.newId,scope:c.room.id,kind,author:c.user,created:c.now,...fields}
+  if(['post','reply','wish'].includes(kind)){
+    row.noticeVersion=c.room.version+1
+    const other=c.room.members.find(m=>m.id!==c.user)
+    const key='subscription_'+other.id
+    const grant=await c.tx.get(key)
+    if(grant && grant.room===c.room.id && grant.templates[kind]){
+      const template=grant.templates[kind]
+      c.delivery={kind,template,openid:grant.openid,now:c.now}
+      const templates=Object.fromEntries(Object.entries(grant.templates).filter(([,id])=>id!==template))
+      await c.tx.put(key,Object.keys(templates).length?{...grant,templates}:{})
+    }
+  }
   await c.tx.put('row_'+row.id,row)
   return {id:row.id}
 }

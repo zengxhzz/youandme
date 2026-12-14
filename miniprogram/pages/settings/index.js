@@ -9,7 +9,7 @@ Page(screen({
     return {me,today:chinaDay(),...together(s),...this.data.dirty?{}:{name}}
   },
   methods:{
-    rename(e){this.setData({name:e.detail.value,dirty:true})},
+    rename(e){if(e.detail.value===this.data.name)return;this.setData({name:e.detail.value,dirty:true})},
     pick(e){if(e.detail.avatarUrl)this.setData({path:e.detail.avatarUrl,dirty:true})},
     save(){
       return this.act(async()=>{

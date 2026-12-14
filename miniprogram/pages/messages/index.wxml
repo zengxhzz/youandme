@@ -1,0 +1,17 @@
+<view class="screen">
+  <view class="card" wx:if="{{session}}">
+    <view class="title">微信提醒</view>
+    <block wx:if="{{ids.length}}">
+      <view class="muted">每个模板提醒一次，收到后可再次订阅。通知不含正文和照片。</view>
+      <button disabled="{{busy}}" class="pill" bindtap="subscribe">订阅下一次提醒</button>
+    </block>
+    <view wx:else class="muted">微信通知暂未开通。对方的新动态、回复和心愿会显示在这里。</view>
+  </view>
+  <view class="error" bindtap="retry">{{error}}</view>
+  <view class="row spread"><view class="heading">来自对方</view><button wx:if="{{unread}}" class="small secondary" bindtap="read" disabled="{{busy}}">全部已读（{{unread}}）</button></view>
+  <view wx:for="{{items}}" wx:key="id" class="card" bindtap="open" data-target="{{item.target}}" data-kind="{{item.kind}}">
+    <view class="row"><view class="unread" wx:if="{{item.unread}}"/>{{item.label}}</view>
+    <view class="excerpt">{{item.text}}</view><view class="muted">{{item.time}}　›</view>
+  </view>
+  <view wx:if="{{session && !items.length}}" class="muted center">暂时没有新消息</view>
+</view>

@@ -36,3 +36,13 @@
 6. 用同一 Git 版本上传微信开发版，在公众平台「版本管理」设为体验版。体验通过后提交审核，审核通过后发布并核对线上版本号。
 
 本次实际操作与平台状态见 [验收记录](docs/verification.md)。云端接口和存储行为依据 [DCloud 云函数 URL 化](https://doc.dcloud.net.cn/uniCloud/http)、[云存储](https://doc.dcloud.net.cn/uniCloud/storage/dev) 和 [环境变量](https://doc.dcloud.net.cn/uniCloud/cf-env-variables.html)。
+
+## 个人资料、纪念日与提醒
+
+「我们」左上角打开设置和消息。纪念日按北京时间的自然日计算，默认从配对当天开始。双方修改时校验旧日期。修改自己的昵称和头像不改变账号 ID。新动态、回复、心愿在已有房间版本上记录消息序号，只有对方看到未读。全部已读只推进当前账号的进度，不回填历史记录。
+
+微信推送为可选功能。先在公众平台选取符合类目和用途的一次性模板。仅在服务端设置环境变量 YAM_SUBSCRIPTIONS，值为 JSON，按实际模板替换下列占位符和字段编号。只配置获准的类型，可省略 time 字段，支持一个通知内容 thing 字段和可选的 time 字段。
+
+    {"post":{"id":"动态模板ID","field":"thing1","time":"time2"},"reply":{"id":"回复模板ID","field":"thing1"},"wish":{"id":"心愿模板ID","field":"thing1"}}
+
+复用 WECHAT_APP_SECRET，不写入客户端。默认打开体验版，正式发布后切换 YAM_WECHAT_STAGE 为 formal。单次订阅仅保留下一次发送机会，同一模板供多个事件共用时只发送最先发生的一个。发送失败不自动重发，站内记录保留。真机验收时分别授权和拒绝，确认消息仅发给订阅的配对成员，未授权的类型只在站内显示。
