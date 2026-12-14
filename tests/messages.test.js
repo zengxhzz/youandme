@@ -71,3 +71,23 @@ test('a declined template is never submitted to the server',async()=>{
   assert.match(page.data.error,/未授权/)
   assert.equal(logins,0)
 })
+
+test('calendar templates use two approved fields, share daily consent and keep plans independent',async()=>{
+  const sent=[]
+  const http={request:async(url,{data})=>{
+    if(url.includes('stable_token'))return {status:200,data:{access_token:'test',expires_in:7200}}
+    sent.push(data)
+    return {status:200,data:{errcode:0}}
+  }}
+  const service=createNotifications(null,null,http,{})
+  const {post,reply,wish}=service.ids
+  assert.ok(post && wish && post!==wish)
+  assert.equal(post,reply)
+  for(const kind of ['post','reply','wish']){
+    await service.send({kind,template:service.ids[kind],openid:'recipient',now:Date.now()})
+  }
+  assert.deepEqual(sent.map(s=>Object.keys(s.data)),[['thing2','thing4'],['thing2','thing4'],['thing1','thing5']])
+  assert.equal(sent[2].data.thing5.value,'另一半')
+  assert.ok(sent.every(s=>s.page==='pages/messages/index' && s.miniprogram_state==='trial'))
+  assert.deepEqual(createNotifications(null,null,http,{YAM_SUBSCRIPTIONS:'{}'}).ids,{})
+})

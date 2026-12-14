@@ -1,13 +1,22 @@
 const {APP_ID,digest,wechatExchange}=require('./identity')
 const {demand}=require('./domain')
 const labels={post:'对方发布了新动态',reply:'对方回复了动态',wish:'对方新增了心愿'}
+// Public template identifiers are also returned to wx.requestSubscribeMessage.
+const {daily,plan}=require('./template-ids.json')
+const journal={id:daily,field:'thing2',extra:'thing4',note:'双人日常有更新'}
+const defaults={
+  post:journal,
+  reply:journal,
+  wish:{id:plan,field:'thing1',extra:'thing5',note:'另一半'}
+}
 function createNotifications(store,key,http,env){
   let config={}
-  try{config=JSON.parse(env.YAM_SUBSCRIPTIONS || '{}')}catch{}
+  try{config=env.YAM_SUBSCRIPTIONS ? JSON.parse(env.YAM_SUBSCRIPTIONS) : defaults}catch{}
   const ids={}
   for(const kind of Object.keys(labels)){
     const t=config?.[kind]
     if(/^[\w-]{10,128}$/.test(t?.id || '') && /^thing\d+$/.test(t.field) &&
+       (!t.extra || (/^thing\d+$/.test(t.extra) && t.extra!==t.field && typeof t.note==='string' && t.note.length>0 && t.note.length<=20)) &&
        (!t.time || /^time\d+$/.test(t.time)))ids[kind]=t.id
   }
   const exchange=wechatExchange(http,env.WECHAT_APP_SECRET)
@@ -42,6 +51,7 @@ function createNotifications(store,key,http,env){
     }
     if(!token)return
     const data={[t.field]:{value:labels[kind]}}
+    if(t.extra)data[t.extra]={value:t.note}
     if(t.time)data[t.time]={value:new Date(now+28800000).toISOString().slice(0,16).replace('T',' ')}
     await request('message/subscribe/send?access_token='+encodeURIComponent(token),{
       touser:openid,template_id:template,data,page:'pages/messages/index',
