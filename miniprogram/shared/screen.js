@@ -1,6 +1,17 @@
 const api = require('./api')
 const {foregroundPoll} = require('./poll')
 function message(error) {return error.message || error.errMsg || '操作失败，请重试'}
+// Legacy rooms store relative labels as names in invitation order.
+function viewerSession(session) {
+  const members=session.members.map(member=>{
+    const self=member.id===session.me
+    const name=member.name
+    if(name && name!=='我' && name!=='另一半') return member
+    return {...member,name:self?'我':'另一半'}
+  })
+  if(members.length===2 && members[1].id===session.me) members.reverse()
+  return {...session,members}
+}
 function screen(options={}) {
   const lifecycle = {
     data:{session:null, rows:[], error:'',busy:false,names:'',...options.data},
@@ -20,9 +31,10 @@ function screen(options={}) {
       const epoch=this.epoch=(this.epoch || 0)+1
       this.refreshing=gen
       try {
-        const s=await api.call('session')
+        const session=await api.call('session')
         if (!this.visible || this.epoch!==epoch) return 'idle'
-        if (!s.paired) {wx.reLaunch({url:'/pages/welcome/index'});return 'stop'}
+        if (!session.paired) {wx.reLaunch({url:'/pages/welcome/index'});return 'stop'}
+        const s=viewerSession(session)
         const old=this.data.session
         if(!force && old && old.room===s.room && old.version===s.version && old.me===s.me && !this.data.error) return 'idle'
         let cursor='', rows=[]
