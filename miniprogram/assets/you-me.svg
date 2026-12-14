@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="90" viewBox="0 0 300 90">
+  <title>you &amp; me</title>
+  <g fill="none" stroke="#416882" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 30 C11 15 17 20 14 37 S20 64 40 24 C31 69 25 87 13 83 C-3 78 30 61 54 37"/>
+    <path d="M69 24 C53 17 41 56 58 55 C75 54 78 17 67 23 C60 28 75 44 89 26"/>
+    <path d="M91 22 C76 68 98 60 114 23 C106 53 110 60 125 44"/>
+    <path stroke="#ce7758" d="M178 37 C162 63 132 60 140 42 C144 32 169 24 163 13 C158 3 143 15 150 30 C156 43 171 61 184 52"/>
+    <path d="M195 34 Q214 6 201 53 C216 15 229 15 222 41 L219 53 C234 15 247 16 241 39 C234 63 252 52 260 39"/>
+    <path d="M260 41 C279 38 282 20 273 22 C259 25 248 76 294 38"/>
+  </g>
+</svg>
