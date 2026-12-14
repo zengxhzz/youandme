@@ -1,0 +1,36 @@
+const {screen}=require('../../shared/screen')
+const api=require('../../shared/api')
+const {chinaDay,together}=require('../../shared/together')
+Page(screen({
+  data:{name:'',path:'',dirty:false,today:chinaDay()},
+  derive(s){
+    const me=s.members.find(m=>m.id===s.me)
+    const name=['我','另一半'].includes(me.name)?'':me.name
+    return {me,today:chinaDay(),...together(s),...this.data.dirty?{}:{name}}
+  },
+  methods:{
+    rename(e){this.setData({name:e.detail.value,dirty:true})},
+    pick(e){if(e.detail.avatarUrl)this.setData({path:e.detail.avatarUrl,dirty:true})},
+    save(){
+      return this.act(async()=>{
+        const {name,path}=this.data
+        const trimmed=name.trim()
+        if(!trimmed && !path)throw Error('请填写昵称')
+        const [photo]=path?await require('../../shared/media').upload([path]):[]
+        await api.call(trimmed?'profile':'avatar',{name:trimmed,photo,request:api.token()})
+        this.setData({dirty:false,path:''})
+        wx.showToast({title:'资料已保存'})
+      })
+    },
+    dateChanged(e){
+      const date=e.detail.value,previous=this.data.session.anniversary || ''
+      if(date===previous)return
+      wx.showModal({title:'修改在一起的日期',content:'你们两个人都会从 '+date+' 开始计算天数。',confirmText:'确认修改',
+        success:({confirm})=>{if(confirm)this.act(async()=>{
+          try{await api.call('anniversary',{date,previous,request:api.token()})}
+          catch(err){await this.refresh(true);throw err}
+          wx.showToast({title:'纪念日已更新'})
+        })}})
+    }
+  }
+}))

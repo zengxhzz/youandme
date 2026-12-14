@@ -1,6 +1,7 @@
 <view class="home">
   <view class="nav" style="padding-top:{{navTop}}px">
     <view class="nav-line" style="height:{{navHeight}}px">
+      <button class="preferences" aria-label="个人资料与纪念日" bindtap="go" data-page="settings"><image src="/assets/settings.svg"/></button>
       <image class="logo" style="width:{{logoWidth}}px" src="/assets/you-me.svg" aria-label="you & me" mode="aspectFit"/>
     </view>
   </view>
@@ -18,7 +19,7 @@
       </view>
     </block>
   </view>
-  <view class="together" wx:if="{{session}}">在一起的第 <text class="days">{{days}}</text> 天</view>
+  <view class="together" data-page="settings" bindtap="go" wx:if="{{session}}">在一起的第 <text class="days">{{days}}</text> 天</view>
   <button class="planet-link" data-page="planet" bindtap="go">
     <image src="/assets/home-planet.svg" mode="aspectFit"/>喜欢星球<view class="arrow"/>
   </button>

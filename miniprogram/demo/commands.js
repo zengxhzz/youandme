@@ -26,7 +26,7 @@ modules.domain = (() => {
         const paired = !!member && room.members.length === 2
         if (action === 'session') return {
           me:user, room:member ? room.id : '', members:member ? room.members : [],
-          paired, version:member ? room.version : 0, since:member ? room.since : 0,
+          paired, anniversary:paired ? room.anniversary || '' : '', version:member ? room.version : 0, since:member ? room.since : 0,
           code:member && !paired && room.expires > now ? room.code : ''
         }
         if (action === 'invite') {
@@ -240,6 +240,22 @@ modules.commands = (() => {
   const memories=modules.memories
   returnValue={
     ...plans,
+    profile:mutation('profile',async c=>{
+      const self=c.room.members.find(m=>m.id===c.user)
+      const name=str(c.p.name,16,true)
+      demand(!['我','另一半'].includes(name),'请选择其他昵称')
+      if(c.p.photo){await asset(c,c.p.photo);self.avatar=c.p.photo}
+      self.name=name
+      return {id:c.user}
+    }),
+    anniversary:mutation('anniversary',async c=>{
+      const day=modules.locations.date(c.p.date,true)
+      const today=new Date(c.now+8*3600000).toISOString().slice(0,10)
+      demand(day>='1900-01-01' && day<=today,'请选择今天或更早的日期')
+      demand(c.p.previous===(c.room.anniversary || ''),'对方已更新纪念日，请重新选择')
+      c.room.anniversary=day
+      return {date:day}
+    }),
     ...memories,
     like:mutation('like',async c=>{
       demand(c.room.members.some(m=>m.id===c.p.subject),'请选择空间成员')

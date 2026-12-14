@@ -30,3 +30,6 @@
   .empty image {height:90rpx;margin-bottom:12rpx;}
   .empty .compose {margin-top:22rpx;}
 }
+.nav-line {position:relative;}
+.home button.preferences {position:absolute;left:10rpx;width:44px;height:44px;padding:10px;background:transparent;margin:0;display:flex;}
+.preferences image {width:24px;height:24px;}

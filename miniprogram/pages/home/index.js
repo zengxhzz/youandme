@@ -1,15 +1,17 @@
 const {screen}=require('../../shared/screen')
+const {together}=require('../../shared/together')
 const api=require('../../shared/api')
 Page(screen({
   data:{replyId:'',replyText:'',navTop:24,navHeight:44,logoWidth:104},
   load(){this.measureNav()},
+  show(){if(this.data.session)this.setData({days:together(this.data.session).days})},
   derive(s,rows){
     const name=id=>s.members.find(m=>m.id===id).name
     const posts=rows.filter(r=>r.kind==='post').sort((a,b)=>b.created-a.created).map(p=>({...p,
       name:name(p.author),time:new Date(p.created).toLocaleDateString(),
       replies:rows.filter(r=>r.kind==='reply' && r.parent===p.id).sort((a,b)=>a.created-b.created).map(r=>({...r,name:name(r.author)}))}))
     const members=s.members.map(m=>({...m,initial:m.name.slice(0,1),pic:api.isDemo()?(m.id==='demo_a'?'/assets/her.jpg':'/assets/him.jpg'):''}))
-    return {posts,members,days:Math.max(1,Math.floor((Date.now()-s.since)/86400000)+1)}
+    return {posts,members,days:together(s).days}
   },
   methods:{
     measureNav(){

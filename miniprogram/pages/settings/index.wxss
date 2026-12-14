@@ -1,0 +1,5 @@
+.screen .portrait {background:transparent;color:#4e748f;font-size:26rpx;margin:0;}
+.face {display:block;margin:0 auto 14rpx;width:132rpx;height:132rpx;border-radius:50%;background:#efd9c9;color:#49382f;font-size:42rpx;line-height:132rpx;}
+.line {border-top:1rpx solid #ede3db;padding:26rpx 0 10rpx;}
+.line input {text-align:right;}
+.card {font-size:29rpx;}

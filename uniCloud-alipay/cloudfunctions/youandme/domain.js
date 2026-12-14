@@ -22,7 +22,7 @@ function makeService(store, ids, extra = {}) {
       const paired = !!member && room.members.length === 2
       if (action === 'session') return {
         me:user, room:member ? room.id : '', members:member ? room.members : [],
-        paired, version:member ? room.version : 0, since:member ? room.since : 0,
+        paired, anniversary:paired ? room.anniversary || '' : '', version:member ? room.version : 0, since:member ? room.since : 0,
         code:member && !paired && room.expires > now ? room.code : ''
       }
       if (action === 'invite') {
