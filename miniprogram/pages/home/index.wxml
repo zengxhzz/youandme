@@ -1,6 +1,10 @@
 <view class="home">
   <view class="nav" style="padding-top:{{navTop}}px">
     <view class="nav-line" style="height:{{navHeight}}px">
+      <button class="inbox" aria-label="消息提醒 {{unread}} 条未读" bindtap="go" data-page="messages">
+        <image src="/assets/bell.svg"/><view class="count" wx:if="{{unread}}">{{unread>99?'99+':unread}}</view>
+      </button>
+      <button class="preferences" aria-label="个人资料与纪念日" bindtap="go" data-page="settings"><image src="/assets/settings.svg"/></button>
       <image class="logo" style="width:{{logoWidth}}px" src="/assets/you-me.svg" aria-label="you & me" mode="aspectFit"/>
     </view>
   </view>
@@ -18,7 +22,7 @@
       </view>
     </block>
   </view>
-  <view class="together" wx:if="{{session}}">在一起的第 <text class="days">{{days}}</text> 天</view>
+  <view class="together" data-page="settings" bindtap="go" wx:if="{{session}}">在一起的第 <text class="days">{{days}}</text> 天</view>
   <button class="planet-link" data-page="planet" bindtap="go">
     <image src="/assets/home-planet.svg" mode="aspectFit"/>喜欢星球<view class="arrow"/>
   </button>
@@ -31,7 +35,7 @@
     <view class="muted">还没有动态，写下今天的第一件小事。</view>
     <button class="pill compose" data-page="compose" bindtap="go">＋ 发动态</button>
   </view>
-  <view wx:for="{{posts}}" wx:key="id" class="card"><view class="title">{{item.name}}</view><view class="muted">{{item.time}}</view><view>{{item.text}}</view><private-photo wx:for="{{item.photos}}" wx:for-item="pic" wx:key="*this" photo-id="{{pic}}"/><view wx:for="{{item.replies}}" wx:for-item="r" wx:key="id" class="muted">{{r.name}}：{{r.text}}</view><view class="row"><button class="secondary small" data-id="{{item.id}}" bindtap="reply">回一句</button><button class="small" data-id="{{item.id}}" bindtap="wish">加入下次一起</button></view>
+  <view wx:for="{{posts}}" wx:key="id" class="card" id="post-{{item.id}}"><view class="title">{{item.name}}</view><view class="muted">{{item.time}}</view><view>{{item.text}}</view><private-photo wx:for="{{item.photos}}" wx:for-item="pic" wx:key="*this" photo-id="{{pic}}"/><view wx:for="{{item.replies}}" wx:for-item="r" wx:key="id" class="muted">{{r.name}}：{{r.text}}</view><view class="row"><button class="secondary small" data-id="{{item.id}}" bindtap="reply">回一句</button><button class="small" data-id="{{item.id}}" bindtap="wish">加入下次一起</button></view>
     <view wx:if="{{replyId === item.id}}"><input class="field" data-field="replyText" value="{{replyText}}" bindinput="field" maxlength="500" placeholder="回一句…"/><button class="small" disabled="{{busy}}" bindtap="send">发送回复</button></view>
   </view>
   <button wx:if="{{demo}}" class="small secondary" bindtap="switchUser">本机演示 · 切换成员</button><view wx:if="{{error}}" class="error" bindtap="retry">{{error}}</view>

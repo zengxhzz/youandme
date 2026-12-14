@@ -1,0 +1,20 @@
+<view class="screen">
+  <block wx:if="{{session}}">
+    <view class="heading">我的资料</view>
+    <view class="card">
+      <button class="portrait" disabled="{{busy}}" open-type="chooseAvatar" bindchooseavatar="pick">
+        <image class="face" wx:if="{{path}}" src="{{path}}" mode="aspectFill"/>
+        <private-photo wx:elif="{{me.avatar}}" class="face" shape="circle" photo-id="{{me.avatar}}"/>
+        <view wx:else class="face">我</view>更换头像
+      </button>
+      <view class="row line"><text>昵称</text><input disabled="{{busy}}" class="grow" maxlength="16" type="nickname" value="{{name}}" bindinput="rename" bindblur="rename" placeholder="填写你的昵称"/></view>
+      <button wx:if="{{dirty}}" disabled="{{busy}}" bindtap="save">保存资料</button>
+    </view>
+    <view class="heading">恋爱纪念日</view>
+    <picker mode="date" start="1900-01-01" end="{{today}}" value="{{date}}" bindchange="dateChanged" disabled="{{busy}}">
+      <view class="card row spread"><view>在一起的第一天<view class="muted">今天是第 {{days}} 天</view></view><text>{{date}}　›</text></view>
+    </picker>
+    <button class="secondary" data-page="messages" bindtap="go">消息提醒　›</button>
+  </block>
+  <view class="error" bindtap="retry">{{error}}</view>
+</view>

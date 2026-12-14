@@ -3,6 +3,22 @@ const plans=require('./plans')
 const memories=require('./memories')
 module.exports={
   ...plans,
+  profile:mutation('profile',async c=>{
+    const self=c.room.members.find(m=>m.id===c.user)
+    const name=str(c.p.name,16,true)
+    demand(!['我','另一半'].includes(name),'请选择其他昵称')
+    if(c.p.photo){await asset(c,c.p.photo);self.avatar=c.p.photo}
+    self.name=name
+    return {id:c.user}
+  }),
+  anniversary:mutation('anniversary',async c=>{
+    const day=require('./locations').date(c.p.date,true)
+    const today=new Date(c.now+8*3600000).toISOString().slice(0,10)
+    demand(day>='1900-01-01' && day<=today,'请选择今天或更早的日期')
+    demand(c.p.previous===(c.room.anniversary || ''),'对方已更新纪念日，请重新选择')
+    c.room.anniversary=day
+    return {date:day}
+  }),
   ...memories,
   like:mutation('like',async c=>{
     demand(c.room.members.some(m=>m.id===c.p.subject),'请选择空间成员')

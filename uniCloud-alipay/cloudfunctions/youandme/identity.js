@@ -55,4 +55,4 @@ function wechatExchange(httpclient, secret) {
     return response.data.openid
   }
 }
-module.exports = {SPACE_ID, identity, serverKey, wechatExchange, SessionError, digest}
+module.exports = {APP_ID, SPACE_ID, identity, serverKey, wechatExchange, SessionError, digest}

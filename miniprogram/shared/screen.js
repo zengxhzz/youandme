@@ -36,7 +36,7 @@ function screen(options={}) {
         if (!session.paired) {wx.reLaunch({url:'/pages/welcome/index'});return 'stop'}
         const s=viewerSession(session)
         const old=this.data.session
-        if(!force && old && old.room===s.room && old.version===s.version && old.me===s.me && !this.data.error) return 'idle'
+        if(!force && old && old.room===s.room && old.version===s.version && old.seen===s.seen && JSON.stringify(old.templates)===JSON.stringify(s.templates) && old.anniversary===s.anniversary && old.me===s.me && !this.data.error) return 'idle'
         let cursor='', rows=[]
         do {
           const page=await api.call('list',{cursor})

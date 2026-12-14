@@ -11,7 +11,7 @@ function reply(statusCode, body) {
   return {mpserverlessComposedResponse:true, isBase64Encoded:false, statusCode,
     headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}, body:JSON.stringify(body)}
 }
-function makeEndpoint(auth, execute, photos, mapLookup) {
+function makeEndpoint(auth, execute, photos, mapLookup, notifications) {
   return async (event, context) => {
     try {
       const space = context && context.SPACEINFO
@@ -26,6 +26,13 @@ function makeEndpoint(auth, execute, photos, mapLookup) {
       if (action === 'login') return reply(200, {ok:true,data:await auth.login(data.code)})
       const headers = event.headers || {}
       const user = await auth.verify(headers.authorization || headers.Authorization)
+      if(notifications && (action==='session' || action==='subscribe')){
+        const session=await execute(user,'session')
+        if(action==='session')return reply(200,{ok:true,data:{...session,templates:notifications.ids}})
+        if(!session.paired)throw new InputError('请先完成双人配对')
+        await notifications.subscribe(user,session.room,data)
+        return reply(200,{ok:true,data:{}})
+      }
       if (action.startsWith('asset')) throw new InputError('操作不存在')
       if (action==='mapSearch' || action==='mapResolve') {
         const session=await execute(user,'session')
@@ -46,12 +53,13 @@ exports.main = async (event, context) => {
     const store = makeStore(uniCloud.database())
     const key = serverKey(store)
     const auth = identity(key, wechatExchange(uniCloud.httpclient, process.env.WECHAT_APP_SECRET))
+    const notifications=require('./notifications').createNotifications(store,key,uniCloud.httpclient,process.env)
     const execute = makeService(store, {now:Date.now,id:()=>crypto.randomBytes(12).toString('hex'),
-      code:()=>crypto.randomInt(1000000).toString().padStart(6,'0')}, commands)
+      code:()=>crypto.randomInt(1000000).toString().padStart(6,'0')}, commands,notifications.send)
     const lookup=makeMapLookup(uniCloud.httpclient,{
       key:process.env.TENCENT_MAP_KEY?.trim(),sk:process.env.TENCENT_MAP_SK?.trim()
     })
-    endpoint = makeEndpoint(auth, execute, makePhotos(execute, privateStorage(uniCloud, key)),lookup)
+    endpoint = makeEndpoint(auth, execute, makePhotos(execute, privateStorage(uniCloud, key)),lookup,notifications)
   }
   return endpoint(event, context)
 }

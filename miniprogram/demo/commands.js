@@ -11,7 +11,7 @@ modules.domain = (() => {
     demand(result.length <= max && (!required || result.length), '请检查文本长度')
     return result
   }
-  function makeService(store, ids, extra = {}) {
+  function makeService(store, ids, extra = {}, deliver) {
     async function execute(user, action, p = {}) {
       demand(typeof user === 'string' && /^[\w-]{1,80}$/.test(user), '请先微信登录')
       const now = ids.now()
@@ -26,7 +26,7 @@ modules.domain = (() => {
         const paired = !!member && room.members.length === 2
         if (action === 'session') return {
           me:user, room:member ? room.id : '', members:member ? room.members : [],
-          paired, version:member ? room.version : 0, since:member ? room.since : 0,
+          paired, seen:profile.seen || 0, anniversary:paired ? room.anniversary || '' : '', version:member ? room.version : 0, since:member ? room.since : 0,
           code:member && !paired && room.expires > now ? room.code : ''
         }
         if (action === 'invite') {
@@ -61,10 +61,22 @@ modules.domain = (() => {
           return {room:target.id}
         }
         demand(paired,'请先完成双人配对')
+        if(action==='readMessages'){
+          demand(Number.isInteger(p.version) && p.version>=0 && p.version<=room.version,'消息版本无效')
+          await tx.put(userKey,{...profile,seen:Math.max(profile.seen || 0,p.version)})
+          return {}
+        }
         if (action === 'list') return {listRoom:room.id}
         demand(Object.prototype.hasOwnProperty.call(extra,action), '操作不存在')
-        return extra[action]({tx,room,user,p,now,newId})
+        const context={tx,room,user,p,now,newId}
+        const value=await extra[action](context)
+        return context.delivery ? {delivery:context.delivery,value} : value
       })
+      if(result && result.delivery){
+        // External calls run only after a successful commit, never on transaction retries.
+        try{if(deliver)await deliver(result.delivery)}catch{ /* The inbox remains available. */ }
+        return result.value
+      }
       if (result && result.failure) throw new InputError(result.failure)
       if (result && result.listRoom) return store.list(result.listRoom,str(p.cursor,128))
       return result
@@ -107,6 +119,18 @@ modules.records = (() => {
   }
   async function insert(c,kind,fields) {
     const row={id:c.newId,scope:c.room.id,kind,author:c.user,created:c.now,...fields}
+    if(['post','reply','wish'].includes(kind)){
+      row.noticeVersion=c.room.version+1
+      const other=c.room.members.find(m=>m.id!==c.user)
+      const key='subscription_'+other.id
+      const grant=await c.tx.get(key)
+      if(grant && grant.room===c.room.id && grant.templates[kind]){
+        const template=grant.templates[kind]
+        c.delivery={kind,template,openid:grant.openid,now:c.now}
+        const templates=Object.fromEntries(Object.entries(grant.templates).filter(([,id])=>id!==template))
+        await c.tx.put(key,Object.keys(templates).length?{...grant,templates}:{})
+      }
+    }
     await c.tx.put('row_'+row.id,row)
     return {id:row.id}
   }
@@ -240,6 +264,22 @@ modules.commands = (() => {
   const memories=modules.memories
   returnValue={
     ...plans,
+    profile:mutation('profile',async c=>{
+      const self=c.room.members.find(m=>m.id===c.user)
+      const name=str(c.p.name,16,true)
+      demand(!['我','另一半'].includes(name),'请选择其他昵称')
+      if(c.p.photo){await asset(c,c.p.photo);self.avatar=c.p.photo}
+      self.name=name
+      return {id:c.user}
+    }),
+    anniversary:mutation('anniversary',async c=>{
+      const day=modules.locations.date(c.p.date,true)
+      const today=new Date(c.now+8*3600000).toISOString().slice(0,10)
+      demand(day>='1900-01-01' && day<=today,'请选择今天或更早的日期')
+      demand(c.p.previous===(c.room.anniversary || ''),'对方已更新纪念日，请重新选择')
+      c.room.anniversary=day
+      return {date:day}
+    }),
     ...memories,
     like:mutation('like',async c=>{
       demand(c.room.members.some(m=>m.id===c.p.subject),'请选择空间成员')
