@@ -1,1 +1,1 @@
-<template name="banner"><view class="hero"><image mode="aspectFill" src="/assets/banner.jpg"/><view class="hero-copy"><view class="hero-name">两个人</view><view>{{names}}</view></view></view></template>
+<template name="banner"><view class="hero"><image mode="aspectFill" src="/assets/banner.jpg"/><view class="hero-copy"><image class="hero-name" src="/assets/you-me.svg" mode="aspectFit" aria-label="you & me"/><view>{{names}}</view></view></view></template>

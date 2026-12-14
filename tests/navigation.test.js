@@ -12,3 +12,17 @@ test('three main destinations and all page resources load', () => {
     for (const ext of ['js', 'wxml', 'json', 'wxss']) assert.ok(fs.existsSync(path.join(root, route + '.' + ext)), route + '.' + ext)
   }
 })
+
+test('entry pages share the you & me title and bundled wordmark',()=>{
+  const read=file=>fs.readFileSync(path.join(root,file),'utf8')
+  const app=JSON.parse(read('app.json'))
+  for(const route of [app.pages[0],...app.tabBar.list.map(t=>t.pagePath)]){
+    const page=JSON.parse(read(route+'.json'))
+    assert.equal(page.navigationBarTitleText ?? app.window.navigationBarTitleText,'you & me')
+  }
+  for(const file of ['pages/welcome/index.wxml','shared/banner.wxml']){
+    assert.match(read(file),/src="\/assets\/you-me\.svg"/)
+    assert.match(read(file),/aria-label="you & me"/)
+  }
+  assert.match(read('assets/you-me.svg'),/<title>you &amp; me<\/title>/)
+})
