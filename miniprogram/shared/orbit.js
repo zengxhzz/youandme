@@ -1,7 +1,8 @@
 const TAU=Math.PI*2
 function layout(width,likes,rotation=0) {
   const mid=width/2, outer=mid-32
-  const inner=Math.min(outer*.57,Math.max(43,outer*.43))
+  // Keep horizontal labels clear of the avatar and caption even at diagonal angles.
+  const inner=Math.max(outer*.43,Math.hypot(width*55/700+30,width*55/700+16+10)+2)
   const rings=Array.from({length:4},(_,i)=>inner+(outer-inner)*i/3)
   const nodes=likes.slice(0,8).map((like,index)=>{
     const ring=index%4
