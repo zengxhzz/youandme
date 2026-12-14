@@ -1,14 +1,20 @@
-<import src="/shared/banner.wxml"/>
-<view class="screen"><template is="banner" data="{{names}}"/><view class="heading">喜欢星球</view>
-  <view class="seg"><button class="{{side==='other'?'chosen':''}}" data-side="other" bindtap="side">对方喜欢</button><button class="{{side==='me'?'chosen':''}}" data-side="me" bindtap="side">我喜欢</button></view>
+<view class="screen planet">
+  <view class="tabs">
+    <button class="{{side==='other'?'chosen':''}}" data-side="other" bindtap="side">对方喜欢</button>
+    <button class="{{side==='me'?'chosen':''}}" data-side="me" bindtap="side">我喜欢</button>
+  </view>
   <view class="sky" bindtouchstart="start" catchtouchmove="move" bindtouchend="end" bindtouchcancel="cancelTouch">
     <view wx:for="{{rings}}" wx:key="*this" class="orbit" style="width:{{item*2}}px;height:{{item*2}}px"/>
     <view wx:for="{{dots}}" wx:key="index" class="dot dot-{{index}}" style="left:{{item.x}}px;top:{{item.y}}px"/>
-    <view class="core"><private-photo wx:if="{{subject.avatar}}" class="core-avatar" shape="circle" photo-id="{{subject.avatar}}"/><image wx:elif="{{avatar}}" src="{{avatar}}"/><text wx:else>{{initial}}</text><view class="core-name">{{subject.name}}</view></view>
+    <view class="core"><private-photo wx:if="{{subject.avatar}}" class="core-avatar" shape="circle" photo-id="{{subject.avatar}}"/><image wx:elif="{{avatar}}" src="{{avatar}}"/><text wx:else>{{initial}}</text><view wx:if="{{subject.avatar || avatar || subject.name!==initial}}" class="core-name">{{subject.name}}</view></view>
     <view wx:for="{{nodes}}" wx:key="id" class="word {{item.author===subject.id?'solid':'outline'}}" style="left:{{item.x}}px;top:{{item.y}}px" data-id="{{item.id}}">{{item.title}}</view>
   </view>
-  <view class="center muted">实心 · 本人填写　描边 · 另一半记下</view>
-  <button bindtap="form" disabled="{{!subject}}">{{side==='me'?'记下我的喜好':'记下对方的喜好'}}</button><button class="small secondary" bindtap="list">{{all?'收起全部':'查看全部'}}（{{total || 0}}）</button>
+  <view class="legend">
+    <view><view class="key solid"/>本人填写</view>
+    <view><view class="key outline"/>另一半记下</view>
+  </view>
+  <button class="add-like" bindtap="form" disabled="{{!subject}}">＋ {{side==='me'?'记下我的喜好':'记下对方的喜好'}}</button>
+  <button class="all-likes" bindtap="list">{{all?'收起全部':'查看全部'}}（{{total || 0}}）<view class="chevron {{all?'up':''}}"/></button>
   <view wx:if="{{all}}"><view class="card" wx:for="{{likes}}" wx:key="id" bindtap="open" data-id="{{item.id}}">{{item.title}}　›</view></view>
   <view wx:if="{{form || detail}}" class="mask" bindtap="close"></view>
   <view wx:if="{{form || detail}}" class="sheet">
