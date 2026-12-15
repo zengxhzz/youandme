@@ -1,3 +1,4 @@
+const tabNav=require('./tab-nav')
 const api = require('./api')
 const {foregroundPoll} = require('./poll')
 function message(error) {return error.message || error.errMsg || '操作失败，请重试'}
@@ -14,8 +15,9 @@ function viewerSession(session) {
 }
 function screen(options={}) {
   const lifecycle = {
-    data:{session:null, rows:[], error:'',busy:false,names:'',...options.data},
-    onLoad(query) {this.query=query || {}; if(options.load) options.load.call(this,this.query)},
+    data:{...(options.tabNav?tabNav.navData:{}),session:null, rows:[], error:'',busy:false,names:'',...options.data},
+    ...(options.tabNav?{measureNav:tabNav.measureNav,onResize:tabNav.onResize}:{}),
+    onLoad(query) {if(options.tabNav)this.measureNav(); this.query=query || {}; if(options.load) options.load.call(this,this.query)},
     onShow() {
       this.visible=true
       this.generation=(this.generation || 0)+1

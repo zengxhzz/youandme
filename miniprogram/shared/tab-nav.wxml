@@ -1,0 +1,9 @@
+  <view class="nav" style="padding-top:{{navTop}}px">
+    <view class="nav-line" style="height:{{navHeight}}px">
+      <button wx:if="{{homeControls}}" class="inbox" aria-label="消息提醒 {{unread}} 条未读" bindtap="go" data-page="messages">
+        <image src="/assets/bell.svg"/><view class="count" wx:if="{{unread}}">{{unread>99?'99+':unread}}</view>
+      </button>
+      <button wx:if="{{homeControls}}" class="preferences" aria-label="设置与解除关系" bindtap="go" data-page="settings"><image src="/assets/settings.svg"/></button>
+      <image class="logo" style="width:{{logoWidth}}px" src="/assets/you-me.svg" aria-label="you & me" mode="aspectFit"/>
+    </view>
+  </view>

@@ -3,8 +3,8 @@ const {together}=require('../../shared/together')
 const messages=require('../../shared/messages')
 const api=require('../../shared/api')
 Page(screen({
-  data:{replyId:'',replyText:'',navTop:24,navHeight:44,logoWidth:104},
-  load(){this.measureNav()},
+  data:{replyId:'',replyText:'',homeControls:true},
+  tabNav:true,
   show(){if(this.data.session)this.setData({days:together(this.data.session).days});if(messages.pending())this.refresh(true)},
   derive(s,rows){
     const name=id=>s.members.find(m=>m.id===id).name
@@ -21,18 +21,6 @@ Page(screen({
     }
   },
   methods:{
-    measureNav(){
-      const {statusBarHeight=24,windowWidth=375}=wx.getWindowInfo?.() || {}
-      const menu=wx.getMenuButtonBoundingClientRect?.()
-      const valid=menu && menu.top>=statusBarHeight && menu.height>0 && menu.left>windowWidth/2
-      const available=Math.min(windowWidth/2-94,valid ? menu.left-windowWidth/2-10 : windowWidth/2-104)
-      this.setData({
-        navTop:statusBarHeight,
-        navHeight:valid ? 2*(menu.top-statusBarHeight)+menu.height : 44,
-        logoWidth:Math.min(108,Math.max(0,2*available))
-      })
-    },
-    onResize(){this.measureNav()},
     switchUser(){api.switchDemo();this.setData({replyId:'',replyText:''});this.refresh(true)},
     avatar(e){this.act(async()=>{
       const [photo]=await require('../../shared/media').upload([e.detail.avatarUrl])

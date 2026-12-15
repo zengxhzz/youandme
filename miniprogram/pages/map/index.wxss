@@ -1,4 +1,5 @@
-.map-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; padding: 12rpx 18rpx 0; color: #332b26; }
+.map-page .nav {margin:0 -18rpx 12rpx;}
+.map-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; padding: 0 18rpx 0; color: #332b26; }
 .map-page button { width: auto; margin: 0; line-height: 1.35; }
 .atlas-header, .atlas-actions { display: flex; align-items: center; justify-content: space-between; }
 .atlas-header { flex-shrink: 0; padding: 2rpx 12rpx 16rpx; }

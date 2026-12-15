@@ -1,4 +1,5 @@
-.wishes-page { padding: 42rpx 26rpx 72rpx; color: #362e28; }
+.wishes-page .nav {margin:0 -26rpx 42rpx;}
+.wishes-page { padding: 0 26rpx 72rpx; color: #362e28; }
 .wishes-header { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; margin: 0 6rpx 36rpx; }
 .wishes-title { display: flex; align-items: center; gap: 18rpx; font-size: 56rpx; line-height: 1.25; font-weight: 750; }
 .wishes-title::before { content: ''; width: 12rpx; height: 48rpx; border-radius: 20rpx; background: #dda083; }
