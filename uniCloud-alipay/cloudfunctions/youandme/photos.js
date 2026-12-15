@@ -17,7 +17,7 @@ function makePhotos(call,storage) {
     const ext=jpeg?'jpg':'png'
     const id=crypto.createHash('sha256').update(session.room).update(':').update(buf).digest('hex').slice(0,40)
     const file=await storage.put('youandme/'+session.room+'/'+id+'.'+ext,buf)
-    return call(user,'assetRegister',{id,file,ext})
+    return call(user,'assetRegister',{id,file,ext,expectedRoom:session.room})
   }
 }
 module.exports={makePhotos}

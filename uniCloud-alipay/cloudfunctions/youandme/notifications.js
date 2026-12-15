@@ -27,6 +27,8 @@ function createNotifications(store,key,http,env){
     const openid=await exchange(code)
     demand(typeof openid==='string' && digest(await key(),'wechat:'+APP_ID+':'+openid).toString('hex').slice(0,32)===user,'微信身份不匹配')
     await store.transaction(async tx=>{
+      const profile=await tx.get('user_'+user)
+      demand(profile && profile.room===room,'关系已变化，请刷新')
       const id='subscription_'+user
       const old=await tx.get(id)
       const templates=old?.room===room ? {...old.templates} : {}

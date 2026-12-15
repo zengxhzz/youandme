@@ -33,13 +33,13 @@ function screen(options={}) {
       try {
         const session=await api.call('session')
         if (!this.visible || this.epoch!==epoch) return 'idle'
-        if (!session.paired) {wx.reLaunch({url:'/pages/welcome/index'});return 'stop'}
+        if (!session.paired || (this.data.session && this.data.session.room!==session.room)) {wx.reLaunch({url:'/pages/welcome/index'});return 'stop'}
         const s=viewerSession(session)
         const old=this.data.session
         if(!force && old && old.room===s.room && old.version===s.version && old.seen===s.seen && JSON.stringify(old.templates)===JSON.stringify(s.templates) && old.anniversary===s.anniversary && old.me===s.me && !this.data.error) return 'idle'
         let cursor='', rows=[]
         do {
-          const page=await api.call('list',{cursor})
+          const page=await api.call('list',{cursor,expectedRoom:s.room})
           rows=rows.concat(page.rows);cursor=page.cursor
         } while(cursor && this.visible && this.epoch===epoch)
         if(!this.visible || this.epoch!==epoch) return
