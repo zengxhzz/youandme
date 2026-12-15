@@ -42,3 +42,23 @@ test('all tabs share the same custom wordmark and capsule alignment',()=>{
     assert.deepEqual([page.data.navTop,page.data.navHeight,page.data.logoWidth],[32,44,108])
   }
 })
+
+test('invitation and active code use the tab wordmark, login keeps a single hero logo',()=>{
+  const route='pages/welcome/index'
+  const read=ext=>fs.readFileSync(path.join(root,route+ext),'utf8')
+  assert.equal(JSON.parse(read('.json')).navigationStyle,'custom')
+  const [login,pair]=read('.wxml').split('<block wx:else>')
+  assert.equal(login.match(/you-me\.svg/g).length,1)
+  assert.match(pair,/shared\/tab-nav\.wxml/)
+  assert.ok(pair.indexOf('tab-nav')<pair.indexOf('s.code'))
+  let page
+  global.Page=p=>{page={...p,setData(v){Object.assign(this.data,v)}}}
+  global.wx={getAccountInfoSync:()=>({miniProgram:{envVersion:'trial'}}),
+    getWindowInfo:()=>({windowWidth:320,statusBarHeight:42}),
+    getMenuButtonBoundingClientRect:()=>({left:224,top:48,height:32})}
+  require(path.join(root,route+'.js'))
+  page.onLoad()
+  assert.deepEqual([page.data.navTop,page.data.navHeight,page.data.logoWidth],[42,44,108])
+  page.onResize()
+  assert.equal(page.data.homeControls,undefined)
+})

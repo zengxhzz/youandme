@@ -1,15 +1,21 @@
+const nav=require('../../shared/tab-nav')
 const api=require('../../shared/api')
 const {message}=require('../../shared/screen')
 const {foregroundPoll}=require('../../shared/poll')
 Page({
-  data:{s:null,name:'',code:'',error:'',busy:false,demo:false},
-  onLoad(){this.setData({demo:api.canDemo()})},
+  data:{...nav.navData,s:null,name:'',code:'',error:'',busy:false,demo:false},
+  measureNav:nav.measureNav,
+  onResize:nav.onResize,
+  onLoad(){this.measureNav();this.setData({demo:api.canDemo()})},
   onShow(){
     this.visible=true
     if(wx.getStorageSync('youandme.login') || this.data.s) this.login()
   },
   onHide(){this.visible=false;if(this.poll)this.poll.stop();this.poll=null},onUnload(){this.onHide()},
-  field(e){this.setData({[e.currentTarget.dataset.field]:e.detail.value})},
+  field(e){
+    const field=e.currentTarget.dataset.field,value=e.detail.value
+    this.setData(field==='name'?{name:value,initial:Array.from(value.trim())[0] || '我'}:{code:value})
+  },
   async run(fn){if(this.data.busy)return;this.setData({busy:true,error:''});try{await fn()}catch(e){this.setData({error:message(e)})}finally{this.setData({busy:false})}},
   async session(){
     const s=await api.call('session')
