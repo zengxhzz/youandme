@@ -1,3 +1,4 @@
 {
+  "navigationStyle":"custom",
   "usingComponents": {"private-photo":"/components/private-photo/index"}
 }

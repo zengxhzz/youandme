@@ -1,7 +1,5 @@
 .home {min-height:100vh;display:flex;flex-direction:column;padding:0 32rpx 26rpx;}
-.nav {position:sticky;top:0;z-index:5;background:#faf6f2;margin:0 -32rpx;}
-.nav-line,.couple,.empty {display:flex;align-items:center;justify-content:center;}
-.logo {height:100%;}
+.couple,.empty {display:flex;align-items:center;justify-content:center;}
 .couple {align-items:flex-start;margin-top:40rpx;min-height:206rpx;}
 .person {width:220rpx;text-align:center;}
 .portrait {position:relative;width:156rpx;height:156rpx;margin:auto;}
@@ -30,7 +28,6 @@
   .empty image {height:90rpx;margin-bottom:12rpx;}
   .empty .compose {margin-top:22rpx;}
 }
-.nav-line {position:relative;}
 .home button.preferences {position:absolute;left:10rpx;width:44px;height:44px;padding:10px;background:transparent;margin:0;display:flex;}
 .preferences image {width:24px;height:24px;}
 .home button.inbox {position:absolute;left:48px;width:38px;height:44px;padding:11px 8px;margin:0;background:transparent;display:flex;overflow:visible;}

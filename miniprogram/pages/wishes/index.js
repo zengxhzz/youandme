@@ -34,6 +34,7 @@ function wishList(rows,filter){
 }
 
 Page(screen({
+  tabNav:true,
   data:{filter:'want',tabs:TABS,activeTab:TABS[0],wishes:[]},
   derive(s,rows){return {wishes:wishList(rows,this.data.filter)}},
   methods:{

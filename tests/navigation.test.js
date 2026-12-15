@@ -26,3 +26,19 @@ test('entry pages share the you & me title and bundled wordmark',()=>{
   }
   assert.match(read('assets/you-me.svg'),/<title>you &amp; me<\/title>/)
 })
+
+test('all tabs share the same custom wordmark and capsule alignment',()=>{
+  const read=file=>fs.readFileSync(path.join(root,file),'utf8')
+  assert.match(read('shared/tab-nav.wxml'),/you-me\.svg/)
+  for(const {pagePath} of JSON.parse(read('app.json')).tabBar.list){
+    assert.equal(JSON.parse(read(pagePath+'.json')).navigationStyle,'custom')
+    assert.ok(read(pagePath+'.wxml').includes('shared/tab-nav.wxml'))
+    let page
+    global.Page=p=>{page={...p,setData(v){Object.assign(this.data,v)}}}
+    global.wx={getWindowInfo:()=>({windowWidth:320,windowHeight:640,statusBarHeight:32}),
+      getMenuButtonBoundingClientRect:()=>({left:224,top:38,height:32})}
+    require(path.join(root,pagePath+'.js'))
+    page.onLoad({})
+    assert.deepEqual([page.data.navTop,page.data.navHeight,page.data.logoWidth],[32,44,108])
+  }
+})

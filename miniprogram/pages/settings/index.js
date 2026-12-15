@@ -9,6 +9,24 @@ Page(screen({
     return {me,today:chinaDay(),...together(s),...this.data.dirty?{}:{name}}
   },
   methods:{
+    unpair(){
+      if(this.data.busy || this.confirming || !this.data.session?.paired)return
+      const room=this.data.session.room
+      this.confirming=true
+      wx.showModal({
+        title:'确定解除关系？',
+        content:'你们都会退出当前空间。原有记录和照片会保留，但双方都无法再查看。重新配对也会从空白空间开始。',
+        confirmText:'解除关系',confirmColor:'#ac473b',cancelText:'取消',
+        success:({confirm})=>{
+          if(confirm && this.visible)return this.act(async()=>{
+            await api.call('unpair',{room})
+            this.onHide()
+            wx.reLaunch({url:'/pages/welcome/index'})
+          })
+        },
+        complete:()=>{this.confirming=false}
+      })
+    },
     rename(e){if(e.detail.value===this.data.name)return;this.setData({name:e.detail.value,dirty:true})},
     pick(e){if(e.detail.avatarUrl)this.setData({path:e.detail.avatarUrl,dirty:true})},
     save(){

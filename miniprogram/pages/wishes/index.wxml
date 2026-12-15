@@ -6,6 +6,7 @@
 </template>
 
 <view class="screen wishes-page">
+  <include src="../../shared/tab-nav.wxml"/>
   <view class="wishes-header">
     <view class="wishes-title">下次一起</view>
     <button class="wish-create" data-page="wish" bindtap="go" hover-class="wish-create-pressed">

@@ -3,3 +3,4 @@
 .line {border-top:1rpx solid #ede3db;padding:26rpx 0 10rpx;}
 .line input {text-align:right;}
 .card {font-size:29rpx;}
+.screen .unpair {margin:36rpx 0 0;background:transparent;color:#a24639;font-size:28rpx;}

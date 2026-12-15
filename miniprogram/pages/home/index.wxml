@@ -1,13 +1,5 @@
 <view class="home">
-  <view class="nav" style="padding-top:{{navTop}}px">
-    <view class="nav-line" style="height:{{navHeight}}px">
-      <button class="inbox" aria-label="消息提醒 {{unread}} 条未读" bindtap="go" data-page="messages">
-        <image src="/assets/bell.svg"/><view class="count" wx:if="{{unread}}">{{unread>99?'99+':unread}}</view>
-      </button>
-      <button class="preferences" aria-label="个人资料与纪念日" bindtap="go" data-page="settings"><image src="/assets/settings.svg"/></button>
-      <image class="logo" style="width:{{logoWidth}}px" src="/assets/you-me.svg" aria-label="you & me" mode="aspectFit"/>
-    </view>
-  </view>
+  <include src="../../shared/tab-nav.wxml"/>
   <view class="couple">
     <block wx:for="{{members}}" wx:key="id">
       <text wx:if="{{index}}" class="love">♥</text>

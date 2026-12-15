@@ -59,10 +59,12 @@ function placeDetail(id,record=false){
 }
 
 Page(screen({
+  tabNav:true,
   data:{camera:DEFAULT_VIEW,filter:'all',places:[],markers:[],current:null,returnToPlaces:false,listOpen:true,
     mapFrame:{revision:0,height:Math.round(mapSize().height)},listRefreshing:false},
   load(){
-    const size=mapSize(wx.getWindowInfo?.())
+    const info=wx.getWindowInfo?.() || {}
+    const size=mapSize({...info,windowHeight:info.windowHeight ? info.windowHeight-this.data.navTop-this.data.navHeight : undefined})
     this.fullMapSize={...size,height:Math.round(size.height)}
     this.smallMapSize={...this.fullMapSize,height:Math.round(this.fullMapSize.height*0.8)}
     this.mapSize=this.fullMapSize

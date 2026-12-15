@@ -1,4 +1,5 @@
 <view class="screen map-page">
+  <include src="../../shared/tab-nav.wxml"/>
   <view class="atlas-header">
     <view class="atlas-title">足迹</view>
     <button class="calendar-link" data-page="calendar" bindtap="go">

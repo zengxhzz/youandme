@@ -1,3 +1,4 @@
+const tabNav=require('./tab-nav')
 const api = require('./api')
 const {foregroundPoll} = require('./poll')
 function message(error) {return error.message || error.errMsg || '操作失败，请重试'}
@@ -14,8 +15,9 @@ function viewerSession(session) {
 }
 function screen(options={}) {
   const lifecycle = {
-    data:{session:null, rows:[], error:'',busy:false,names:'',...options.data},
-    onLoad(query) {this.query=query || {}; if(options.load) options.load.call(this,this.query)},
+    data:{...(options.tabNav?tabNav.navData:{}),session:null, rows:[], error:'',busy:false,names:'',...options.data},
+    ...(options.tabNav?{measureNav:tabNav.measureNav,onResize:tabNav.onResize}:{}),
+    onLoad(query) {if(options.tabNav)this.measureNav(); this.query=query || {}; if(options.load) options.load.call(this,this.query)},
     onShow() {
       this.visible=true
       this.generation=(this.generation || 0)+1
@@ -33,13 +35,13 @@ function screen(options={}) {
       try {
         const session=await api.call('session')
         if (!this.visible || this.epoch!==epoch) return 'idle'
-        if (!session.paired) {wx.reLaunch({url:'/pages/welcome/index'});return 'stop'}
+        if (!session.paired || (this.data.session && this.data.session.room!==session.room)) {wx.reLaunch({url:'/pages/welcome/index'});return 'stop'}
         const s=viewerSession(session)
         const old=this.data.session
         if(!force && old && old.room===s.room && old.version===s.version && old.seen===s.seen && JSON.stringify(old.templates)===JSON.stringify(s.templates) && old.anniversary===s.anniversary && old.me===s.me && !this.data.error) return 'idle'
         let cursor='', rows=[]
         do {
-          const page=await api.call('list',{cursor})
+          const page=await api.call('list',{cursor,expectedRoom:s.room})
           rows=rows.concat(page.rows);cursor=page.cursor
         } while(cursor && this.visible && this.epoch===epoch)
         if(!this.visible || this.epoch!==epoch) return

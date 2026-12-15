@@ -57,6 +57,20 @@ function makeService(store, ids, extra = {}, deliver) {
         return {room:target.id}
       }
       demand(paired,'请先完成双人配对')
+      // A confirmation opened before re-pairing must never close the new room.
+      if(action==='unpair'){
+        demand(p.room===room.id,'关系已变化，请重新打开设置')
+        for(const person of room.members){
+          const key='user_'+person.id
+          const current=person.id===user ? profile : await tx.get(key)
+          demand(current && current.room===room.id,'关系已变化，请刷新')
+          await tx.put(key,{...current,room:'',seen:0})
+          await tx.put('subscription_'+person.id,{room:'',templates:{}})
+        }
+        await tx.put('room_'+room.id,{...room,members:[],code:'',expires:0,closedAt:now,version:room.version+1})
+        return {unpaired:true}
+      }
+      if(p.expectedRoom!==undefined)demand(p.expectedRoom===room.id,'关系已变化，请刷新')
       if(action==='readMessages'){
         demand(Number.isInteger(p.version) && p.version>=0 && p.version<=room.version,'消息版本无效')
         await tx.put(userKey,{...profile,seen:Math.max(profile.seen || 0,p.version)})
